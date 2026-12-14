@@ -1,0 +1,11 @@
+{
+  "meta": {
+    "title": "Umama · Home food for Friday",
+    "description": "Home-cooked food ready for Friday dinner. Order by midweek, pick up on Friday."
+  },
+  "home": {
+    "tagline": "Home food for Friday",
+    "comingSoon": "The first menu is on its way. You'll be able to order here soon.",
+    "switchLanguage": "עברית"
+  }
+}
