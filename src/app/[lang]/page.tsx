@@ -1,36 +1,63 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { hasLocale } from "@/i18n/config";
+import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
-import { categories, sampleMenu } from "@/lib/sample-menu";
+import {
+  categories,
+  formatPrice,
+  getCurrentMenu,
+  KITCHEN_TIME_ZONE,
+} from "@/lib/menu";
 import { MenuBrowser, type MenuDish } from "./menu-browser";
 
-// Design mockup of the menu page (Milestone 2). The menu is hard-coded and
-// the buttons do nothing yet; the cart arrives in Milestone 5.
-// The page is exactly one screen tall: the header stays put and only the
-// dish list scrolls (it takes at least 75% of the screen).
+const intlLocale: Record<Locale, string> = { he: "he-IL", en: "en-GB" };
+
+// "יום רביעי 22:00" / "Wednesday 22:00", in Israel time.
+function formatDeadline(iso: string, lang: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale[lang], {
+    weekday: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: KITCHEN_TIME_ZONE,
+  }).format(new Date(iso));
+}
+
+// "18.12" / "18 Dec".
+function formatFriday(date: string, lang: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale[lang], {
+    day: "numeric",
+    month: lang === "he" ? "numeric" : "short",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+// The menu page: this Friday's menu from Supabase. The page is exactly one
+// screen tall: the header stays put and only the dish list scrolls.
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const dict = await getDictionary(lang);
+  const [dict, menu] = await Promise.all([
+    getDictionary(lang),
+    getCurrentMenu(),
+  ]);
   const other = lang === "he" ? "en" : "he";
 
-  const dishes: MenuDish[] = sampleMenu.map((d) => ({
-    id: d.id,
-    category: d.category,
-    name: d.name[lang],
-    note: d.note[lang],
-    description: d.description[lang],
-    price: d.price,
-    photo: d.photo,
-  }));
+  const dishes: MenuDish[] =
+    menu?.dishes.map((d) => ({
+      id: d.id,
+      category: d.category,
+      name: d.name[lang],
+      note: d.note[lang],
+      description: d.description[lang],
+      price: formatPrice(d.priceAgorot),
+      photo: d.photoUrl,
+    })) ?? [];
 
-  // Mockup only: pretend the first two dishes are in the order.
-  const picked = sampleMenu.slice(0, 2);
-  const order = {
-    count: picked.length,
-    total: picked.reduce((sum, d) => sum + d.price, 0),
-  };
+  // Only groups that have dishes this week get a tab.
+  const groups = categories
+    .filter((id) => dishes.some((d) => d.category === id))
+    .map((id) => ({ id, label: dict.home.categories[id] }));
 
   return (
     <main className="mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden px-5 pt-4">
@@ -53,24 +80,34 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         </Link>
       </header>
 
-      <p className="mt-3 shrink-0 rounded-xl bg-accent-soft px-4 py-1.5 text-center text-xs text-accent-soft-ink">
-        {dict.home.deadline}
-      </p>
-
-      <MenuBrowser
-        categories={categories.map((id) => ({
-          id,
-          label: dict.home.categories[id],
-        }))}
-        dishes={dishes}
-        labels={{
-          groups: dict.home.menuTitle,
-          add: dict.home.add,
-          about: dict.home.about,
-          orderBar: dict.home.orderBar,
-        }}
-        order={order}
-      />
+      {menu && groups.length > 0 ? (
+        <>
+          <p className="mt-3 shrink-0 rounded-xl bg-accent-soft px-4 py-1.5 text-center text-xs text-accent-soft-ink">
+            {menu.ordersOpen
+              ? dict.home.deadline
+                  .replace("{deadline}", formatDeadline(menu.orderDeadline, lang))
+                  .replace("{friday}", formatFriday(menu.fridayDate, lang))
+              : dict.home.closed}
+          </p>
+          <MenuBrowser
+            categories={groups}
+            dishes={dishes}
+            labels={{
+              groups: dict.home.menuTitle,
+              add: dict.home.add,
+              about: dict.home.about,
+            }}
+            ordersOpen={menu.ordersOpen}
+          />
+        </>
+      ) : (
+        <section className="flex flex-1 flex-col items-center justify-center gap-2 pb-16 text-center">
+          <h2 className="text-xl font-medium">{dict.home.noMenuTitle}</h2>
+          <p className="max-w-xs text-sm text-ink-muted">
+            {dict.home.noMenuBody}
+          </p>
+        </section>
+      )}
     </main>
   );
 }

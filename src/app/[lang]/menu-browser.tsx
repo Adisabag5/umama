@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import type { Category } from "@/lib/sample-menu";
+import type { DishCategory as Category } from "@/lib/db-types";
 
 // One dish, already in the page's language.
 export type MenuDish = {
@@ -11,8 +11,8 @@ export type MenuDish = {
   name: string;
   note: string;
   description: string;
-  price: number;
-  photo: string;
+  price: string; // already formatted, e.g. "₪45"
+  photo: string | null;
 };
 
 type Props = {
@@ -22,15 +22,14 @@ type Props = {
     groups: string;
     add: string;
     about: string;
-    orderBar: string;
   };
-  // Mockup only: a fixed order summary until the cart exists (Milestone 5).
-  order: { count: number; total: number };
+  // False after the deadline: the menu still shows, without add buttons.
+  ordersOpen: boolean;
 };
 
 // The menu: group tabs on top, the selected group's dishes below.
-// Only the dish list scrolls; the order bar floats over its bottom edge.
-export function MenuBrowser({ categories, dishes, labels, order }: Props) {
+// Only the dish list scrolls. (The cart's order bar arrives in Milestone 5.)
+export function MenuBrowser({ categories, dishes, labels, ordersOpen }: Props) {
   const [selected, setSelected] = useState<Category>(categories[0].id);
   const listRef = useRef<HTMLDivElement>(null);
   const shown = dishes.filter((d) => d.category === selected);
@@ -76,7 +75,7 @@ export function MenuBrowser({ categories, dishes, labels, order }: Props) {
           id="menu-panel"
           role="tabpanel"
           aria-labelledby={`tab-${selected}`}
-          className="no-scrollbar absolute inset-0 overflow-y-auto overscroll-contain pb-24"
+          className="no-scrollbar absolute inset-0 overflow-y-auto overscroll-contain pb-6"
         >
           <ul className="flex flex-col gap-4">
             {shown.map((dish, i) => (
@@ -84,7 +83,8 @@ export function MenuBrowser({ categories, dishes, labels, order }: Props) {
                 key={dish.id}
                 className="overflow-hidden rounded-2xl border border-line bg-surface"
               >
-                <div className="relative aspect-[16/10]">
+                <div className="relative aspect-[16/10] bg-surface-soft">
+                  {dish.photo && (
                   <Image
                     src={dish.photo}
                     alt={dish.name}
@@ -93,6 +93,7 @@ export function MenuBrowser({ categories, dishes, labels, order }: Props) {
                     sizes="(max-width: 448px) 100vw, 448px"
                     className="object-cover"
                   />
+                  )}
                 </div>
                 <div className="flex items-center gap-3 px-4 pt-4">
                   <div className="flex-1">
@@ -100,13 +101,15 @@ export function MenuBrowser({ categories, dishes, labels, order }: Props) {
                     <p className="mt-0.5 text-xs text-ink-muted">{dish.note}</p>
                   </div>
                   <div className="flex flex-col items-end gap-2">
-                    <span className="font-bold">₪{dish.price}</span>
-                    <button
-                      type="button"
-                      className="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-accent-ink"
-                    >
-                      {labels.add}
-                    </button>
+                    <span className="font-bold">{dish.price}</span>
+                    {ordersOpen && (
+                      <button
+                        type="button"
+                        className="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-accent-ink"
+                      >
+                        {labels.add}
+                      </button>
+                    )}
                   </div>
                 </div>
                 <details className="group mx-4 mt-3 border-t border-line">
@@ -136,14 +139,6 @@ export function MenuBrowser({ categories, dishes, labels, order }: Props) {
           </ul>
         </div>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-3">
-          <div className="pointer-events-auto flex items-center justify-between rounded-2xl bg-bar px-5 py-3.5 text-bar-ink shadow-lg">
-            <span>
-              {labels.orderBar} ({order.count})
-            </span>
-            <span className="font-bold">₪{order.total}</span>
-          </div>
-        </div>
       </div>
     </>
   );

@@ -5,7 +5,7 @@
   },
   "home": {
     "tagline": "Home food for Friday",
-    "deadline": "Order by Wednesday 22:00 · Pick up on Friday",
+    "deadline": "Order by {deadline} · Pick up Friday {friday}",
     "menuTitle": "This Friday's menu",
     "add": "Add",
     "orderBar": "Your order",
@@ -16,6 +16,9 @@
       "sides": "On the side",
       "salads": "Salads & extras"
     },
-    "about": "About this dish"
+    "about": "About this dish",
+    "closed": "Orders for this Friday are closed. See you next week!",
+    "noMenuTitle": "The next menu is on its way",
+    "noMenuBody": "A new Friday menu goes up here every week. Check back soon."
   }
 }

@@ -27,8 +27,9 @@ menu and order page for clients, and later an admin page for running the busines
 3. Data model — `supabase/migrations/0001_init.sql`: dishes (in groups: mains / sides /
    salads & extras), menus (one per Friday: deadline, pickup slots, draft/open/closed),
    menu items (week price, portion limit), clients (unique by phone), orders + items. ✓
-4. Public menu page — this week's menu from Supabase. ← next
-5. Order flow — cart → form → server saves order → WhatsApp opens. Spam guard.
+4. Public menu page — `getCurrentMenu()` in `src/lib/menu.ts`: the nearest open/closed
+   menu, cached ~1 minute; open / orders-closed / no-menu states. ✓
+5. Order flow — cart → form → server saves order → WhatsApp opens. Spam guard. ← next
 6. Minimal admin — Adi signs in; edit dishes/menus; this week's orders with statuses.
 7. Launch — domain, privacy note, WhatsApp share preview image, real-phone testing.
 
