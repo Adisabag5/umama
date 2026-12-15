@@ -22,18 +22,32 @@ menu and order page for clients, and later an admin page for running the busines
 
 ## Roadmap to launch (v1)
 
-1. Setup — repo, Next.js, he/en + RTL, Supabase project, Vercel preview deploys. ← now
-2. Look and feel — name, colors, fonts, mobile-first.
-3. Data model — dishes (each in one group: main dishes / on the side / salads & extras,
-   shown in that order), weekly menus (Friday date, order deadline, pickup times), clients
-   (unique by phone), orders + order items.
-4. Public menu page — this week's menu from Supabase.
+1. Setup — repo, Next.js, he/en + RTL, Supabase project, Vercel preview deploys. ✓
+2. Look and feel — warm light + neutral dark tokens, one-screen menu mockup. ✓
+3. Data model — `supabase/migrations/0001_init.sql`: dishes (in groups: mains / sides /
+   salads & extras), menus (one per Friday: deadline, pickup slots, draft/open/closed),
+   menu items (week price, portion limit), clients (unique by phone), orders + items. ✓
+4. Public menu page — this week's menu from Supabase. ← next
 5. Order flow — cart → form → server saves order → WhatsApp opens. Spam guard.
 6. Minimal admin — Adi signs in; edit dishes/menus; this week's orders with statuses.
 7. Launch — domain, privacy note, WhatsApp share preview image, real-phone testing.
 
 After launch: client history, Friday prep list, shopping list from recipes, inventory,
 expenses and weekly profit.
+
+## Database (Supabase)
+
+- Tables and access rules live in `supabase/migrations/NNNN_*.sql`, applied in number
+  order by pasting into Supabase → SQL Editor (no Supabase CLI). Never edit an applied
+  migration; add a new numbered file. `supabase/seed/sample_menu.sql` is optional sample
+  data (stock photos) for trying the site.
+- Keep `src/lib/db-types.ts` in step with the tables.
+- Money is integer **agorot** (₪45 = 4500) everywhere in the database.
+- Public reads go through `publicSupabase()` (publishable key, limited by row-level
+  security to active dishes and open/closed menus). Writes of orders/clients go through
+  `adminSupabase()` (secret key, server-only). Never send the secret key to the browser.
+- A menu item can point at a hidden dish; always join `menu_items` to `dishes` so hidden
+  dishes drop out.
 
 ## Working with Adi
 
