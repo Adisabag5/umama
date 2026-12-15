@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { categoryLabel } from "@/lib/admin/labels";
 import type { DishCategory, DishRow } from "@/lib/db-types";
-import { card, inputClass, primaryButton } from "../../ui";
-import { saveDish, type FormState } from "./actions";
+import { card, inputClass, primaryButton, secondaryButton } from "../../ui";
+import { deleteDish, saveDish, type FormState } from "./actions";
 import { PhotoInput } from "./photo-input";
 
 const groups = Object.keys(categoryLabel) as DishCategory[];
@@ -14,6 +14,8 @@ export function DishForm({ dish, justCreated }: { dish: DishRow | null; justCrea
     saveDish.bind(null, dish?.id ?? null),
     { error: null, saved: justCreated },
   );
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, startDelete] = useTransition();
 
   return (
     <form action={action} className="flex flex-col gap-5">
@@ -66,6 +68,21 @@ export function DishForm({ dish, justCreated }: { dish: DishRow | null; justCrea
         </button>
         {state.error && <p role="alert" className="text-sm text-accent-soft-ink">{state.error}</p>}
         {state.saved && !state.error && !pending && <p className="text-sm text-ink-muted">נשמר ✓</p>}
+        {deleteError && <p role="alert" className="text-sm text-accent-soft-ink">{deleteError}</p>}
+        {dish && (
+          <button
+            type="button"
+            disabled={deleting || pending}
+            onClick={() => {
+              if (!confirm(`למחוק את "${dish.name_he}" לגמרי? המנה תוסר גם מהתפריטים, ואי אפשר לבטל את זה.`)) return;
+              setDeleteError(null);
+              startDelete(async () => setDeleteError((await deleteDish(dish.id)).error));
+            }}
+            className={`${secondaryButton} ms-auto`}
+          >
+            {deleting ? "מוחק…" : "מחיקת המנה"}
+          </button>
+        )}
       </div>
     </form>
   );

@@ -64,3 +64,49 @@ export async function saveDish(
   if (!dishId) redirect(`/admin/dishes/${data.id}?new=1`);
   return { error: null, saved: true };
 }
+
+// Deletes a dish for good. A dish someone already ordered can't be deleted:
+// past orders point at it, so it can only be hidden. If the dish is on menus,
+// it is taken off them first. Its photo is removed from storage too.
+export async function deleteDish(dishId: string): Promise<FormState> {
+  const supabase = await requireAdmin();
+  if (!/^[0-9a-f-]{36}$/i.test(dishId)) return { error: "מנה לא תקינה." };
+
+  const { count: ordered, error: countError } = await supabase
+    .from("order_items")
+    .select("dish_id", { count: "exact", head: true })
+    .eq("dish_id", dishId);
+  if (countError) {
+    console.error("deleteDish:", countError.message);
+    return { error: "לא נמחק. נסו שוב." };
+  }
+  if (ordered) {
+    return { error: "כבר הזמינו את המנה הזאת, אז אי אפשר למחוק אותה. אפשר להסתיר אותה במקום." };
+  }
+
+  const { data: dish } = await supabase
+    .from("dishes")
+    .select("photo_url")
+    .eq("id", dishId)
+    .maybeSingle<{ photo_url: string | null }>();
+
+  const { error: itemsError } = await supabase.from("menu_items").delete().eq("dish_id", dishId);
+  const { error } = itemsError
+    ? { error: itemsError }
+    : await supabase.from("dishes").delete().eq("id", dishId);
+  if (error) {
+    console.error("deleteDish:", error.message);
+    return { error: "לא נמחק. נסו שוב." };
+  }
+
+  if (dish?.photo_url?.startsWith(PHOTO_PREFIX)) {
+    const { error: photoError } = await supabase.storage
+      .from("dish-photos")
+      .remove([dish.photo_url.slice(PHOTO_PREFIX.length)]);
+    if (photoError) console.error("deleteDish photo:", photoError.message);
+  }
+
+  updateTag("menu");
+  revalidatePath("/admin", "layout");
+  redirect("/admin/dishes");
+}

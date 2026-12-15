@@ -57,8 +57,8 @@ expenses and weekly profit.
 - Admin access (0003): a signed-in user listed in `admins` may read and change every
   table through `serverSupabase()` (the user's own session; RLS checks `is_admin()`).
   Every admin page and action starts with `requireAdmin()`; the proxy also sends
-  signed-out visitors to `/admin/login`. Dishes are hidden, never deleted (orders
-  point at them). Admin saves call `updateTag("menu")` so the public page updates now.
+  signed-out visitors to `/admin/login`. A dish can be deleted only if it was never ordered
+  (it is taken off menus first); an ordered dish can only be hidden. Admin saves call `updateTag("menu")` so the public page updates now.
 - Dish photos go to the public `dish-photos` storage bucket, shrunk in the browser to
   1600px JPEG before upload.
 - A menu item can point at a hidden dish; always join `menu_items` to `dishes` so hidden
