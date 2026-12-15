@@ -35,11 +35,23 @@ menu and order page for clients, and later an admin page for running the busines
 6. Minimal admin — `/admin`, Hebrew only (no locale), email + password sign-in
    (`@supabase/ssr`, one account, sign-ups off). Orders per Friday with statuses and
    a "what to cook" count; weekly menus (create as draft, copy last week's dishes,
-   deadline, pickup times, open/close); dishes (add, edit, hide, photo upload). ← next
+   deadline, pickup times, open/close); dishes (add, edit, hide, delete if never
+   ordered, photo upload). Adi checked every flow 2026-12-15. ✓
 7. Launch — domain, privacy note, WhatsApp share preview image, real-phone testing.
+   Vercel is not connected yet (env vars: all four from `.env.example`; mark
+   `SUPABASE_SECRET_KEY` Sensitive; Production + Preview).
 
-After launch: client history, Friday prep list, shopping list from recipes, inventory,
-expenses and weekly profit.
+## Next up (pinned by Adi, 2026-12-15) ← start here
+
+- [ ] **UX and design pass** — improve the client site and the admin page.
+- [ ] **Real menu** — Adi's own dishes, prices and photos (Adi does this in the admin;
+      then remove the sample dishes and the Wikimedia image hosts in `next.config.ts`).
+- [ ] **Logo** — an Umama logo (the wordmark today is Fraunces italic text).
+- [ ] **Shopping list from orders** — from a Friday's orders: the ingredients and amounts
+      to buy, estimated product quantities and costs. Needs a recipes/ingredients data
+      model (new migration): ask Adi before designing it.
+
+After launch: client history, inventory, expenses and weekly profit.
 
 ## Database (Supabase)
 
