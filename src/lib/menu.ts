@@ -1,12 +1,10 @@
 import { cacheLife, cacheTag } from "next/cache";
 import type { DishCategory, DishRow, MenuItemRow, MenuRow } from "./db-types";
+import { KITCHEN_TIME_ZONE } from "./format";
 import { publicSupabase } from "./supabase/public";
 
 // The menu groups, in the order they appear on the page.
 export const categories: readonly DishCategory[] = ["mains", "sides", "salads"];
-
-// Adi's kitchen is in Israel: "today" and the deadline are Israel time.
-export const KITCHEN_TIME_ZONE = "Asia/Jerusalem";
 
 export type CurrentMenuDish = {
   id: string;
@@ -16,9 +14,11 @@ export type CurrentMenuDish = {
   description: { he: string; en: string };
   priceAgorot: number; // this week's price
   photoUrl: string | null;
+  portionsLeft: number | null; // null = no limit
 };
 
 export type CurrentMenu = {
+  id: string;
   fridayDate: string; // YYYY-MM-DD
   orderDeadline: string; // ISO timestamp
   pickupSlots: string[];
@@ -74,6 +74,19 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
     .returns<ItemWithDish[]>();
   if (itemsError) throw new Error(`Loading the dishes failed: ${itemsError.message}`);
 
+  // Portions left of dishes with a limit (supabase/migrations/0002). If that
+  // lookup fails the menu still shows, without "sold out" marks; the order
+  // itself is always checked against the limits.
+  const portionsLeft = new Map<string, number>();
+  const { data: left, error: leftError } = await supabase.rpc(
+    "menu_portions_left",
+    { p_menu_id: menu.id },
+  );
+  if (leftError) console.error("Loading portions left failed:", leftError.message);
+  for (const row of (left ?? []) as { dish_id: string; portions_left: number }[]) {
+    portionsLeft.set(row.dish_id, row.portions_left);
+  }
+
   const dishes = items
     .map((item) => ({ item, dish: item.dishes }))
     .sort(
@@ -90,9 +103,11 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
       description: { he: dish.description_he, en: dish.description_en },
       priceAgorot: item.price_agorot ?? dish.price_agorot,
       photoUrl: dish.photo_url,
+      portionsLeft: portionsLeft.get(dish.id) ?? null,
     }));
 
   return {
+    id: menu.id,
     fridayDate: menu.friday_date,
     orderDeadline: menu.order_deadline,
     pickupSlots: menu.pickup_slots,
@@ -100,10 +115,4 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
       menu.status === "open" && now < new Date(menu.order_deadline),
     dishes,
   };
-}
-
-// ₪45 for 4500, ₪45.50 for 4550.
-export function formatPrice(agorot: number): string {
-  const shekels = agorot / 100;
-  return `₪${Number.isInteger(shekels) ? shekels : shekels.toFixed(2)}`;
 }

@@ -1,36 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { hasLocale, type Locale } from "@/i18n/config";
+import { hasLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
-import {
-  categories,
-  formatPrice,
-  getCurrentMenu,
-  KITCHEN_TIME_ZONE,
-} from "@/lib/menu";
+import { formatDeadline, formatFriday } from "@/lib/format";
+import { categories, getCurrentMenu } from "@/lib/menu";
 import { MenuBrowser, type MenuDish } from "./menu-browser";
-
-const intlLocale: Record<Locale, string> = { he: "he-IL", en: "en-GB" };
-
-// "יום רביעי 22:00" / "Wednesday 22:00", in Israel time.
-function formatDeadline(iso: string, lang: Locale): string {
-  return new Intl.DateTimeFormat(intlLocale[lang], {
-    weekday: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: KITCHEN_TIME_ZONE,
-  }).format(new Date(iso));
-}
-
-// "18.12" / "18 Dec".
-function formatFriday(date: string, lang: Locale): string {
-  return new Intl.DateTimeFormat(intlLocale[lang], {
-    day: "numeric",
-    month: lang === "he" ? "numeric" : "short",
-    timeZone: "UTC",
-  }).format(new Date(`${date}T00:00:00Z`));
-}
 
 // The menu page: this Friday's menu from Supabase. The page is exactly one
 // screen tall: the header stays put and only the dish list scrolls.
@@ -50,8 +24,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       name: d.name[lang],
       note: d.note[lang],
       description: d.description[lang],
-      price: formatPrice(d.priceAgorot),
+      priceAgorot: d.priceAgorot,
       photo: d.photoUrl,
+      portionsLeft: d.portionsLeft,
     })) ?? [];
 
   // Only groups that have dishes this week get a tab.
@@ -90,13 +65,18 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               : dict.home.closed}
           </p>
           <MenuBrowser
+            lang={lang}
+            menuId={menu.id}
+            pickupSlots={menu.pickupSlots}
             categories={groups}
             dishes={dishes}
             labels={{
               groups: dict.home.menuTitle,
               add: dict.home.add,
               about: dict.home.about,
+              orderBar: dict.home.orderBar,
             }}
+            t={dict.order}
             ordersOpen={menu.ordersOpen}
           />
         </>

@@ -20,5 +20,38 @@
     "closed": "Orders for this Friday are closed. See you next week!",
     "noMenuTitle": "The next menu is on its way",
     "noMenuBody": "A new Friday menu goes up here every week. Check back soon."
+  },
+  "order": {
+    "title": "Your order",
+    "name": "Name",
+    "namePlaceholder": "Your name",
+    "phone": "Mobile phone",
+    "phonePlaceholder": "050-123-4567",
+    "pickup": "Pickup time on Friday",
+    "notes": "Notes (optional)",
+    "notesPlaceholder": "Allergies, special requests…",
+    "total": "Total",
+    "submit": "Send order",
+    "sending": "Sending…",
+    "back": "Back to the menu",
+    "increase": "Add one more",
+    "decrease": "Remove one",
+    "soldOut": "Sold out",
+    "left": "{n} left",
+    "successTitle": "Order received!",
+    "successNumber": "Order #{number}",
+    "successBody": "One last step: send it on WhatsApp so we can confirm it together.",
+    "sendWhatsApp": "Send on WhatsApp",
+    "noWhatsApp": "We'll be in touch soon to confirm your order.",
+    "errors": {
+      "invalid_name": "Enter a name, at least 2 letters.",
+      "invalid_phone": "That mobile number doesn't look right. For example: 050-123-4567",
+      "invalid_order": "Something in the order isn't right. Refresh the page and try again.",
+      "menu_closed": "Orders for this Friday have closed.",
+      "bad_pickup_slot": "Choose a pickup time.",
+      "sold_out": "One of the dishes just sold out. Refresh the page and try again.",
+      "too_many_orders": "A few orders were already sent from this number in the last hour. Try again later.",
+      "server_error": "Something went wrong. Try again in a moment."
+    }
   }
 }
