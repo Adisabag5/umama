@@ -29,8 +29,10 @@ menu and order page for clients, and later an admin page for running the busines
    menu items (week price, portion limit), clients (unique by phone), orders + items. ✓
 4. Public menu page — `getCurrentMenu()` in `src/lib/menu.ts`: the nearest open/closed
    menu, cached ~1 minute; open / orders-closed / no-menu states. ✓
-5. Order flow — cart → form → server saves order → WhatsApp opens. Spam guard. ← next
-6. Minimal admin — Adi signs in; edit dishes/menus; this week's orders with statuses.
+5. Order flow — cart → form → `placeOrder` server action → `place_order()` in the
+   database (0002) saves it atomically → WhatsApp button with the order typed out.
+   Trap field + 3 orders/phone/hour. Tested end to end 2026-12-15. ✓
+6. Minimal admin — Adi signs in; edit dishes/menus; this week's orders with statuses. ← next
 7. Launch — domain, privacy note, WhatsApp share preview image, real-phone testing.
 
 After launch: client history, Friday prep list, shopping list from recipes, inventory,
@@ -47,6 +49,8 @@ expenses and weekly profit.
 - Public reads go through `publicSupabase()` (publishable key, limited by row-level
   security to active dishes and open/closed menus). Writes of orders/clients go through
   `adminSupabase()` (secret key, server-only). Never send the secret key to the browser.
+- Orders are only ever saved through `place_order()` (it locks the menu, re-prices and
+  checks limits); never insert into `orders` directly from app code.
 - A menu item can point at a hidden dish; always join `menu_items` to `dishes` so hidden
   dishes drop out.
 
