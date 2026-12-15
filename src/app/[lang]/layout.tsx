@@ -1,23 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Fraunces, Rubik } from "next/font/google";
 import { directionOf, hasLocale, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
+import { fraunces, rubik } from "../fonts";
 import "../globals.css";
-
-// Rubik covers both Hebrew and Latin letters.
-const rubik = Rubik({
-  variable: "--font-rubik",
-  subsets: ["hebrew", "latin"],
-});
-
-// The "Umama" wordmark. Always written in English, in italic.
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  style: ["italic"],
-  weight: ["500"],
-});
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));

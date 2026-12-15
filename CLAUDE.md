@@ -32,7 +32,10 @@ menu and order page for clients, and later an admin page for running the busines
 5. Order flow — cart → form → `placeOrder` server action → `place_order()` in the
    database (0002) saves it atomically → WhatsApp button with the order typed out.
    Trap field + 3 orders/phone/hour. Tested end to end 2026-12-15. ✓
-6. Minimal admin — Adi signs in; edit dishes/menus; this week's orders with statuses. ← next
+6. Minimal admin — `/admin`, Hebrew only (no locale), email + password sign-in
+   (`@supabase/ssr`, one account, sign-ups off). Orders per Friday with statuses and
+   a "what to cook" count; weekly menus (create as draft, copy last week's dishes,
+   deadline, pickup times, open/close); dishes (add, edit, hide, photo upload). ← next
 7. Launch — domain, privacy note, WhatsApp share preview image, real-phone testing.
 
 After launch: client history, Friday prep list, shopping list from recipes, inventory,
@@ -51,6 +54,13 @@ expenses and weekly profit.
   `adminSupabase()` (secret key, server-only). Never send the secret key to the browser.
 - Orders are only ever saved through `place_order()` (it locks the menu, re-prices and
   checks limits); never insert into `orders` directly from app code.
+- Admin access (0003): a signed-in user listed in `admins` may read and change every
+  table through `serverSupabase()` (the user's own session; RLS checks `is_admin()`).
+  Every admin page and action starts with `requireAdmin()`; the proxy also sends
+  signed-out visitors to `/admin/login`. Dishes are hidden, never deleted (orders
+  point at them). Admin saves call `updateTag("menu")` so the public page updates now.
+- Dish photos go to the public `dish-photos` storage bucket, shrunk in the browser to
+  1600px JPEG before upload.
 - A menu item can point at a hidden dish; always join `menu_items` to `dishes` so hidden
   dishes drop out.
 
