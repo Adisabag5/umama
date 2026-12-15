@@ -24,7 +24,8 @@ menu and order page for clients, and later an admin page for running the busines
 
 1. Setup — repo, Next.js, he/en + RTL, Supabase project, Vercel preview deploys. ← now
 2. Look and feel — name, colors, fonts, mobile-first.
-3. Data model — dishes, weekly menus (Friday date, order deadline, pickup times), clients
+3. Data model — dishes (each in one group: main dishes / on the side / salads & extras,
+   shown in that order), weekly menus (Friday date, order deadline, pickup times), clients
    (unique by phone), orders + order items.
 4. Public menu page — this week's menu from Supabase.
 5. Order flow — cart → form → server saves order → WhatsApp opens. Spam guard.

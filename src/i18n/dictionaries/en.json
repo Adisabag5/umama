@@ -5,7 +5,17 @@
   },
   "home": {
     "tagline": "Home food for Friday",
-    "comingSoon": "The first menu is on its way. You'll be able to order here soon.",
-    "switchLanguage": "עברית"
+    "deadline": "Order by Wednesday 22:00 · Pick up on Friday",
+    "menuTitle": "This Friday's menu",
+    "add": "Add",
+    "orderBar": "Your order",
+    "switchLanguage": "עב",
+    "switchLanguageLabel": "עברית",
+    "categories": {
+      "mains": "Main dishes",
+      "sides": "On the side",
+      "salads": "Salads & extras"
+    },
+    "about": "About this dish"
   }
 }

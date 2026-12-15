@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Rubik } from "next/font/google";
+import { Fraunces, Rubik } from "next/font/google";
 import { directionOf, hasLocale, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import "../globals.css";
@@ -9,6 +9,14 @@ import "../globals.css";
 const rubik = Rubik({
   variable: "--font-rubik",
   subsets: ["hebrew", "latin"],
+});
+
+// The "Umama" wordmark. Always written in English, in italic.
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
+  subsets: ["latin"],
+  style: ["italic"],
+  weight: ["500"],
 });
 
 export function generateStaticParams() {
@@ -35,7 +43,7 @@ export default async function RootLayout({
     <html
       lang={lang}
       dir={directionOf(lang)}
-      className={`${rubik.variable} h-full antialiased`}
+      className={`${rubik.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

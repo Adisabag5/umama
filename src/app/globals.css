@@ -1,25 +1,70 @@
 @import "tailwindcss";
 
+/*
+ * Umama design tokens. Components use the Tailwind colors below
+ * (bg-page, text-ink, bg-accent …), never raw hex values.
+ * Light: soft warm cream and muted clay. Dark: neutral charcoal, no orange
+ * in the background, so the food photos and the clay accent stand out.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-rubik);
+  --page: #faf6f0;
+  --surface: #ffffff;
+  --surface-soft: #f3ebe1;
+  --ink: #3a302a;
+  --ink-muted: #85766b;
+  --line: #ebe1d5;
+  --accent: #b9785c;
+  --accent-ink: #ffffff;
+  --accent-soft: #f4e6dc;
+  --accent-soft-ink: #8a4f37;
+  --bar: #3a302a;
+  --bar-ink: #faf6f0;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --page: #1c1c1e;
+    --surface: #262628;
+    --surface-soft: #2e2e31;
+    --ink: #f2eeea;
+    --ink-muted: #a7a29d;
+    --line: #38383b;
+    --accent: #e0a487;
+    --accent-ink: #1c1c1e;
+    --accent-soft: #33302e;
+    --accent-soft-ink: #ecbca4;
+    --bar: #e0a487;
+    --bar-ink: #1c1c1e;
   }
 }
 
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-soft: var(--surface-soft);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-ink: var(--accent-soft-ink);
+  --color-bar: var(--bar);
+  --color-bar-ink: var(--bar-ink);
+  --font-sans: var(--font-rubik);
+  --font-brand: var(--font-fraunces);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--page);
+  color: var(--ink);
   font-family: var(--font-rubik), Arial, sans-serif;
+}
+
+/* Scrolls, but shows no scroll bar (the dish list and the group tabs). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

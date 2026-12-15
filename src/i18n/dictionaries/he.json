@@ -1,11 +1,21 @@
 {
   "meta": {
-    "title": "אומאמא · אוכל ביתי לשישי",
+    "title": "Umama · אוכל ביתי לשישי",
     "description": "אוכל ביתי מוכן לארוחת שישי. מזמינים עד אמצע השבוע, אוספים בשישי."
   },
   "home": {
     "tagline": "אוכל ביתי לשישי",
-    "comingSoon": "התפריט הראשון בדרך. בקרוב תוכלו להזמין כאן.",
-    "switchLanguage": "English"
+    "deadline": "הזמנות עד רביעי 22:00 · איסוף בשישי",
+    "menuTitle": "התפריט לשישי הזה",
+    "add": "הוספה",
+    "orderBar": "להזמנה",
+    "switchLanguage": "EN",
+    "switchLanguageLabel": "Switch to English",
+    "categories": {
+      "mains": "מנות עיקריות",
+      "sides": "תוספות",
+      "salads": "סלטים ועוד"
+    },
+    "about": "על המנה"
   }
 }
