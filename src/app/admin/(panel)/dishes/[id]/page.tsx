@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/server/admin/session";
 import type { DishRow } from "@/core/db-types";
 import { DishForm } from "@/features/admin-dishes/dish-form";
+import { publicSupabaseConfig } from "@/server/supabase/public";
 
 // /admin/dishes/new adds a dish; /admin/dishes/<id> edits one.
 export default async function DishPage({ params, searchParams }: PageProps<"/admin/dishes/[id]">) {
@@ -25,7 +26,12 @@ export default async function DishPage({ params, searchParams }: PageProps<"/adm
         </Link>
         <h1 className="mt-1 text-xl font-medium">{dish ? dish.name_he : "מנה חדשה"}</h1>
       </div>
-      <DishForm key={dish?.id ?? "new"} dish={dish} justCreated={justCreated === "1"} />
+      <DishForm
+        key={dish?.id ?? "new"}
+        dish={dish}
+        justCreated={justCreated === "1"}
+        supabaseConfig={publicSupabaseConfig()}
+      />
     </main>
   );
 }

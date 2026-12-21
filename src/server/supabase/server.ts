@@ -2,7 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { requireEnv } from "@/server/env";
+import { env } from "@/server/env";
 
 // Supabase as the signed-in user (Adi on the admin page). The session lives in
 // cookies; the access rules in supabase/migrations/0003 give an admin full
@@ -14,11 +14,8 @@ export async function serverSupabase() {
   await connection();
   const cookieStore = await cookies();
   return createServerClient(
-    requireEnv("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL),
-    requireEnv(
-      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-    ),
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
       cookies: {
         getAll: () => cookieStore.getAll(),

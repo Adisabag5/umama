@@ -5,10 +5,11 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/server/admin/session";
 import { shekelsToAgorot, text } from "@/core/kitchen-time";
 import type { DishCategory } from "@/core/db-types";
+import { dishPhotoPrefix } from "@/server/supabase/public";
 
 export type FormState = { error: string | null; saved?: boolean };
 
-const PHOTO_PREFIX = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/dish-photos/`;
+const PHOTO_PREFIX = dishPhotoPrefix();
 
 // Adds a dish (dishId null) or saves an existing one.
 export async function saveDish(

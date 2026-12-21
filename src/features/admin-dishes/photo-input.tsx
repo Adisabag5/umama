@@ -3,13 +3,20 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { browserSupabase } from "@/browser/supabase/client";
+import type { PublicSupabaseConfig } from "@/core/public-config";
 import { secondaryButton } from "@/components/ui/admin-classes";
 
 // The longest side of an uploaded photo. Phone photos are shrunk in the
 // browser before upload: faster for Adi, and lighter for clients on mobile data.
 const MAX_SIDE = 1600;
 
-export function PhotoInput({ initial }: { initial: string | null }) {
+export function PhotoInput({
+  initial,
+  supabaseConfig,
+}: {
+  initial: string | null;
+  supabaseConfig: PublicSupabaseConfig;
+}) {
   const [url, setUrl] = useState(initial ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +29,7 @@ export function PhotoInput({ initial }: { initial: string | null }) {
       if (!file.type.startsWith("image/")) throw new Error("not an image");
       const blob = await shrink(file);
       const path = `${crypto.randomUUID()}.jpg`;
-      const supabase = browserSupabase();
+      const supabase = browserSupabase(supabaseConfig);
       const { error: upErr } = await supabase.storage
         .from("dish-photos")
         .upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });

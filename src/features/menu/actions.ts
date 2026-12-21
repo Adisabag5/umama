@@ -4,6 +4,7 @@ import { revalidateTag } from "next/cache";
 import { hasLocale, type Locale } from "@/core/locale";
 import { formatFriday, formatPrice } from "@/core/format";
 import { formatIsraeliMobile, normalizeIsraeliMobile } from "@/core/phone";
+import { env } from "@/server/env";
 import { adminSupabase } from "@/server/supabase/admin";
 
 // What the order form sends. Anyone can POST to a server action, so every
@@ -169,7 +170,7 @@ function orderMessage(
 }
 
 function whatsappLink(message: string): string | null {
-  const number = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
+  const number = env.NEXT_PUBLIC_WHATSAPP_NUMBER;
   if (!number) return null;
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }

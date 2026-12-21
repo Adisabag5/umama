@@ -3,13 +3,22 @@
 import { useActionState, useState, useTransition } from "react";
 import { categoryLabel } from "@/i18n/admin-he";
 import type { DishCategory, DishRow } from "@/core/db-types";
+import type { PublicSupabaseConfig } from "@/core/public-config";
 import { card, inputClass, primaryButton, secondaryButton } from "@/components/ui/admin-classes";
 import { deleteDish, saveDish, type FormState } from "./actions";
 import { PhotoInput } from "./photo-input";
 
 const groups = Object.keys(categoryLabel) as DishCategory[];
 
-export function DishForm({ dish, justCreated }: { dish: DishRow | null; justCreated?: boolean }) {
+export function DishForm({
+  dish,
+  justCreated,
+  supabaseConfig,
+}: {
+  dish: DishRow | null;
+  justCreated?: boolean;
+  supabaseConfig: PublicSupabaseConfig;
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     saveDish.bind(null, dish?.id ?? null),
     { error: null, saved: justCreated },
@@ -59,7 +68,7 @@ export function DishForm({ dish, justCreated }: { dish: DishRow | null; justCrea
       </section>
 
       <section className={card}>
-        <PhotoInput initial={dish?.photo_url ?? null} />
+        <PhotoInput initial={dish?.photo_url ?? null} supabaseConfig={supabaseConfig} />
       </section>
 
       <div className="sticky bottom-0 -mx-4 flex items-center gap-3 border-t border-line bg-page/95 px-4 py-3 backdrop-blur">

@@ -1,17 +1,26 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import { requireEnv } from "@/server/env";
+import type { PublicSupabaseConfig } from "@/core/public-config";
+import { env } from "@/server/env";
 
 // Supabase as the public sees it (the publishable key). The access rules in
 // supabase/migrations/0001_init.sql limit it to active dishes and published
 // menus. Used on the server to read the menu; holds no sign-in.
 export function publicSupabase() {
-  return createClient(
-    requireEnv("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL),
-    requireEnv(
-      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-    ),
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  );
+  return createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+// The public address and key, for the browser client (browser/supabase).
+export function publicSupabaseConfig(): PublicSupabaseConfig {
+  return {
+    url: env.NEXT_PUBLIC_SUPABASE_URL,
+    publishableKey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  };
+}
+
+// Where uploaded dish photos live (the public `dish-photos` bucket).
+export function dishPhotoPrefix(): string {
+  return `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/dish-photos/`;
 }
