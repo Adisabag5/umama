@@ -45,24 +45,23 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
   );
   if (!menu) return null;
 
-  // Inner join: an item whose dish is hidden (inactive) drops out.
-  const items = rowsOf(
-    "getCurrentMenu.items",
-    await supabase
+  // The dishes and the portions left both need only the menu id: read them
+  // at once (U-15). Inner join: an item whose dish is hidden drops out.
+  // Portions left of dishes with a limit (supabase/migrations/0002): if that
+  // lookup fails the menu still shows, without "sold out" marks; the order
+  // itself is always checked against the limits.
+  const [itemsResult, leftResult] = await Promise.all([
+    supabase
       .from("menu_items")
       .select(`price_agorot, sort_order, dishes!inner(${DISH_COLUMNS})`)
       .eq("menu_id", menu.id)
       .returns<ItemWithDish[]>(),
-  );
-
-  // Portions left of dishes with a limit (supabase/migrations/0002). If that
-  // lookup fails the menu still shows, without "sold out" marks; the order
-  // itself is always checked against the limits.
-  const portionsLeft = new Map<string, number>();
-  const { data: left, error: leftError } = (await supabase.rpc("menu_portions_left", {
-    p_menu_id: menu.id,
-  })) as RpcResult;
+    supabase.rpc("menu_portions_left", { p_menu_id: menu.id }) as unknown as Promise<RpcResult>,
+  ]);
+  const items = rowsOf("getCurrentMenu.items", itemsResult);
+  const { data: left, error: leftError } = leftResult;
   if (leftError) logFailure("getCurrentMenu.portionsLeft", leftError);
+  const portionsLeft = new Map<string, number>();
   for (const row of (left ?? []) as { dish_id: string; portions_left: number }[]) {
     portionsLeft.set(row.dish_id, row.portions_left);
   }
