@@ -1,14 +1,15 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { categoryLabel } from "@/i18n/admin-he";
-import type { DishCategory, DishRow } from "@/core/db-types";
+import { categoryLabel, dishErrorText } from "@/i18n/admin-he";
+import type { DishRow } from "@/core/db-types";
+import { DISH_CATEGORIES } from "@/core/menu";
 import type { PublicSupabaseConfig } from "@/core/public-config";
 import { card, inputClass, primaryButton, secondaryButton } from "@/components/ui/admin-classes";
-import { deleteDish, saveDish, type FormState } from "./actions";
+import { deleteDish, saveDish, type DishFormResult } from "./actions";
 import { PhotoInput } from "./photo-input";
-
-const groups = Object.keys(categoryLabel) as DishCategory[];
+import { TextAreaField } from "./text-area-field";
+import { TextField } from "./text-field";
 
 export function DishForm({
   dish,
@@ -19,9 +20,9 @@ export function DishForm({
   justCreated?: boolean;
   supabaseConfig: PublicSupabaseConfig;
 }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(
+  const [state, action, pending] = useActionState<DishFormResult, FormData>(
     saveDish.bind(null, dish?.id ?? null),
-    { error: null, saved: justCreated },
+    justCreated ? { ok: true, data: null } : null,
   );
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
@@ -29,33 +30,33 @@ export function DishForm({
   return (
     <form action={action} className="flex flex-col gap-5">
       <section className={`${card} grid gap-4 sm:grid-cols-2`}>
-        <Field label="שם בעברית" name="name_he" value={dish?.name_he} required />
-        <Field label="Name in English" name="name_en" value={dish?.name_en} required dir="ltr" />
-        <Field label="שורה קצרה מתחת לשם" name="note_he" value={dish?.note_he} placeholder="למשל: עוף שלם · ל-4 סועדים" />
-        <Field label="Short line (English)" name="note_en" value={dish?.note_en} dir="ltr" />
-        <Area label="על המנה" name="description_he" value={dish?.description_he} />
-        <Area label="About the dish (English)" name="description_en" value={dish?.description_en} dir="ltr" />
+        <TextField label="שם בעברית" name="name_he" value={dish?.name_he} required />
+        <TextField label="Name in English" name="name_en" value={dish?.name_en} required dir="ltr" />
+        <TextField label="שורה קצרה מתחת לשם" name="note_he" value={dish?.note_he} placeholder="למשל: עוף שלם · ל-4 סועדים" />
+        <TextField label="Short line (English)" name="note_en" value={dish?.note_en} dir="ltr" />
+        <TextAreaField label="על המנה" name="description_he" value={dish?.description_he} />
+        <TextAreaField label="About the dish (English)" name="description_en" value={dish?.description_en} dir="ltr" />
       </section>
 
       <section className={`${card} grid gap-4 sm:grid-cols-3`}>
         <label className="flex flex-col gap-1.5 text-sm">
           קבוצה
           <select name="category" defaultValue={dish?.category ?? "mains"} className={inputClass}>
-            {groups.map((g) => (
+            {DISH_CATEGORIES.map((g) => (
               <option key={g} value={g}>
                 {categoryLabel[g]}
               </option>
             ))}
           </select>
         </label>
-        <Field
+        <TextField
           label="מחיר רגיל (₪)"
           name="price"
           value={dish ? String(dish.price_agorot / 100) : ""}
           required
           inputMode="decimal"
         />
-        <Field
+        <TextField
           label="סדר בתוך הקבוצה"
           name="sort_order"
           value={String(dish?.sort_order ?? 0)}
@@ -75,8 +76,10 @@ export function DishForm({
         <button type="submit" disabled={pending} className={primaryButton}>
           {pending ? "שומר…" : dish ? "שמירה" : "הוספת המנה"}
         </button>
-        {state.error && <p role="alert" className="text-sm text-accent-soft-ink">{state.error}</p>}
-        {state.saved && !state.error && !pending && <p className="text-sm text-ink-muted">נשמר ✓</p>}
+        {state && !state.ok && (
+          <p role="alert" className="text-sm text-accent-soft-ink">{dishErrorText[state.error.code]}</p>
+        )}
+        {state?.ok && !pending && <p className="text-sm text-ink-muted">נשמר ✓</p>}
         {deleteError && <p role="alert" className="text-sm text-accent-soft-ink">{deleteError}</p>}
         {dish && (
           <button
@@ -85,7 +88,10 @@ export function DishForm({
             onClick={() => {
               if (!confirm(`למחוק את "${dish.name_he}" לגמרי? המנה תוסר גם מהתפריטים, ואי אפשר לבטל את זה.`)) return;
               setDeleteError(null);
-              startDelete(async () => setDeleteError((await deleteDish(dish.id)).error));
+              startDelete(async () => {
+                const r = await deleteDish(dish.id);
+                setDeleteError(r.ok ? null : dishErrorText[r.error.code]);
+              });
             }}
             className={`${secondaryButton} ms-auto`}
           >
@@ -94,29 +100,5 @@ export function DishForm({
         )}
       </div>
     </form>
-  );
-}
-
-function Field({
-  label,
-  name,
-  value,
-  dir,
-  ...rest
-}: { label: string; name: string; value?: string; dir?: "ltr" } & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <label className="flex flex-col gap-1.5 text-sm" dir={dir}>
-      {label}
-      <input name={name} defaultValue={value ?? ""} className={inputClass} {...rest} />
-    </label>
-  );
-}
-
-function Area({ label, name, value, dir }: { label: string; name: string; value?: string; dir?: "ltr" }) {
-  return (
-    <label className="flex flex-col gap-1.5 text-sm" dir={dir}>
-      {label}
-      <textarea name={name} defaultValue={value ?? ""} rows={4} className={inputClass} />
-    </label>
   );
 }

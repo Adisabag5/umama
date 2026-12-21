@@ -1,6 +1,11 @@
 import type { DishCategory, MenuStatus, OrderStatus } from "@/core/db-types";
+import type { DishError } from "@/core/schemas/admin-dish";
+import type { MenuError } from "@/core/schemas/admin-menu";
+import type { SignInError } from "@/core/schemas/admin-auth";
 
-// Hebrew names for the admin page.
+// Hebrew text for the admin page. The admin is Hebrew only and has no
+// dictionary yet (an exception in CLAUDE.md); the labels and error texts that
+// are shared between screens live here.
 export const orderStatusLabel: Record<OrderStatus, string> = {
   new: "חדשה",
   confirmed: "אושרה",
@@ -8,7 +13,6 @@ export const orderStatusLabel: Record<OrderStatus, string> = {
   picked_up: "נאספה",
   cancelled: "בוטלה",
 };
-export const orderStatuses = Object.keys(orderStatusLabel) as OrderStatus[];
 
 export const menuStatusLabel: Record<MenuStatus, string> = {
   draft: "טיוטה (מוסתר)",
@@ -20,4 +24,40 @@ export const categoryLabel: Record<DishCategory, string> = {
   mains: "מנות עיקריות",
   sides: "תוספות",
   salads: "סלטים ועוד",
+};
+
+export const dishErrorText: Record<DishError, string> = {
+  bad_category: "צריך לבחור קבוצה.",
+  missing_name: "צריך שם בעברית ובאנגלית.",
+  bad_price: "מחיר לא תקין.",
+  bad_sort_order: "סדר תצוגה צריך להיות מספר שלם.",
+  bad_photo: "תמונה לא תקינה.",
+  bad_dish: "מנה לא תקינה.",
+  save_failed: "לא נשמר. נסו שוב.",
+  delete_failed: "לא נמחק. נסו שוב.",
+  dish_ordered: "כבר הזמינו את המנה הזאת, אז אי אפשר למחוק אותה. אפשר להסתיר אותה במקום.",
+};
+
+export const menuErrorText: Record<MenuError, string> = {
+  not_friday: "צריך לבחור יום שישי.",
+  date_passed: "התאריך כבר עבר.",
+  menu_exists: "כבר יש תפריט לשישי הזה.",
+  bad_menu: "תפריט לא תקין.",
+  bad_deadline: "שעת הסגירה להזמנות לא תקינה.",
+  bad_pickup_slots: "צריך בין שעת איסוף אחת ל-10 (שורה לכל אחת).",
+  bad_status: "סטטוס לא תקין.",
+  bad_dish: "מנה לא תקינה.",
+  bad_menu_price: "מחיר לא תקין באחת המנות.",
+  bad_limit: "מגבלת מנות לא תקינה באחת המנות.",
+  open_without_dishes: "אי אפשר לפתוח תפריט בלי מנות.",
+  save_failed: "לא נשמר. נסו שוב.",
+  items_not_saved: "התפריט נשמר, אבל המנות לא. נסו שוב.",
+  delete_failed: "לא נמחק. נסו שוב.",
+  menu_has_orders: "יש הזמנות בתפריט הזה, אז אי אפשר למחוק אותו. אפשר לסגור אותו.",
+};
+
+export const signInErrorText: Record<SignInError, string> = {
+  missing_credentials: "צריך אימייל וסיסמה.",
+  wrong_credentials: "האימייל או הסיסמה לא נכונים.",
+  not_admin: "לחשבון הזה אין הרשאת ניהול.",
 };

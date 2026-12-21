@@ -1,26 +1,13 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { menuStatusLabel } from "@/i18n/admin-he";
+import { menuErrorText, menuStatusLabel } from "@/i18n/admin-he";
 import type { MenuStatus } from "@/core/db-types";
 import { formatPrice } from "@/core/format";
+import { MENU_STATUSES } from "@/core/menu";
+import type { EditorDish } from "@/core/menu-editor";
 import { card, inputClass, primaryButton, secondaryButton } from "@/components/ui/admin-classes";
-import { deleteMenu, saveMenu, type FormState } from "./actions";
-
-export type EditorDish = {
-  id: string;
-  group: string;
-  groupOrder: number;
-  name: string;
-  hidden: boolean;
-  regularPrice: number;
-  checked: boolean;
-  order: number;
-  price: string; // this week's price in shekels, "" = regular
-  limit: string; // "" = no limit
-};
-
-const statuses: MenuStatus[] = ["draft", "open", "closed"];
+import { deleteMenu, saveMenu, type MenuFormResult } from "./actions";
 
 export function MenuEditor({
   menuId,
@@ -37,9 +24,9 @@ export function MenuEditor({
   dishes: EditorDish[];
   canDelete: boolean;
 }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(
+  const [state, action, pending] = useActionState<MenuFormResult, FormData>(
     saveMenu.bind(null, menuId),
-    { error: null },
+    null,
   );
   const [checked, setChecked] = useState(() => new Set(dishes.filter((d) => d.checked).map((d) => d.id)));
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -53,7 +40,7 @@ export function MenuEditor({
         <fieldset className="flex flex-col gap-2 sm:col-span-2">
           <legend className="mb-1.5 text-sm">מצב התפריט</legend>
           <div className="flex flex-wrap gap-2">
-            {statuses.map((s) => (
+            {MENU_STATUSES.map((s) => (
               <label
                 key={s}
                 className="cursor-pointer rounded-xl border border-line px-3 py-1.5 text-sm has-checked:border-accent has-checked:bg-accent has-checked:text-accent-ink"
@@ -149,15 +136,20 @@ export function MenuEditor({
         <button type="submit" disabled={pending} className={primaryButton}>
           {pending ? "שומר…" : "שמירה"}
         </button>
-        {state.error && <p role="alert" className="text-sm text-accent-soft-ink">{state.error}</p>}
-        {state.saved && !state.error && !pending && <p className="text-sm text-ink-muted">נשמר ✓</p>}
+        {state && !state.ok && (
+          <p role="alert" className="text-sm text-accent-soft-ink">{menuErrorText[state.error.code]}</p>
+        )}
+        {state?.ok && !pending && <p className="text-sm text-ink-muted">נשמר ✓</p>}
         {canDelete && (
           <button
             type="button"
             disabled={deleting}
             onClick={() => {
               if (!confirm("למחוק את התפריט? אי אפשר לבטל את זה.")) return;
-              startDelete(async () => setDeleteError((await deleteMenu(menuId)).error));
+              startDelete(async () => {
+                const r = await deleteMenu(menuId);
+                setDeleteError(r.ok ? null : menuErrorText[r.error.code]);
+              });
             }}
             className={`${secondaryButton} ms-auto`}
           >

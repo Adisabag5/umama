@@ -1,26 +1,26 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { serverSupabase } from "@/server/supabase/server";
+import { fail, invalid, type ActionResult } from "@/core/action-result";
+import { SIGN_IN_ERRORS, signInFields, signInSchema, type SignInError } from "@/core/schemas/admin-auth";
+import { signInWithPassword, signOutAdmin } from "@/server/admin/auth";
 
-export type SignInState = { error: string | null };
+export type SignInResult = ActionResult<null, SignInError> | null;
 
-export async function signIn(
-  _prev: SignInState,
-  form: FormData,
-): Promise<SignInState> {
-  const email = String(form.get("email") ?? "").trim();
-  const password = String(form.get("password") ?? "");
-  if (!email || !password) return { error: "צריך אימייל וסיסמה." };
-
-  const supabase = await serverSupabase();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: "האימייל או הסיסמה לא נכונים." };
+// Email + password sign-in. On success, straight to the admin page (which
+// checks the account is an admin). The password is never sent back.
+export async function signIn(_prev: SignInResult, form: FormData): Promise<SignInResult> {
+  const parsed = signInSchema.safeParse(signInFields(form));
+  if (!parsed.success) {
+    const { error } = invalid(parsed.error, SIGN_IN_ERRORS, "missing_credentials");
+    return fail(error.code);
+  }
+  const result = await signInWithPassword(parsed.data.email, parsed.data.password);
+  if (!result.ok) return result;
   redirect("/admin");
 }
 
 export async function signOut() {
-  const supabase = await serverSupabase();
-  await supabase.auth.signOut();
+  await signOutAdmin();
   redirect("/admin/login");
 }

@@ -1,28 +1,6 @@
-import { KITCHEN_TIME_ZONE } from "@/core/format";
+import { KITCHEN_TIME_ZONE } from "./format";
 
-// Helpers for the admin forms. Everything typed by Adi is checked again on
-// the server; the database has its own checks on top.
-
-export function text(form: FormData, name: string, max = 2000): string {
-  return String(form.get(name) ?? "").trim().slice(0, max);
-}
-
-// "45" or "45.5" shekels → 4500 / 4550 agorot. Empty → null. Bad → NaN.
-export function shekelsToAgorot(value: string): number | null {
-  if (value === "") return null;
-  if (!/^\d{1,5}(\.\d{1,2})?$/.test(value)) return NaN;
-  return Math.round(Number(value) * 100);
-}
-
-export function agorotToShekels(agorot: number | null): string {
-  return agorot === null ? "" : String(agorot / 100);
-}
-
-// A whole number ≥ 1, empty → null, bad → NaN.
-export function positiveInt(value: string): number | null {
-  if (value === "") return null;
-  return /^\d{1,4}$/.test(value) && Number(value) > 0 ? Number(value) : NaN;
-}
+// Dates and times in Israel time, where Adi's kitchen is.
 
 // "2026-12-16T22:00" in Israel time (a datetime-local field) → ISO timestamp.
 export function israelLocalToIso(local: string): string | null {
@@ -63,8 +41,8 @@ function israelOffsetMinutes(at: Date): number {
 }
 
 // Today's date in Israel, YYYY-MM-DD.
-export function israelToday(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: KITCHEN_TIME_ZONE }).format(new Date());
+export function israelToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: KITCHEN_TIME_ZONE }).format(now);
 }
 
 // The next Friday on or after a YYYY-MM-DD date.
@@ -81,4 +59,14 @@ export function addDays(date: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export const DEFAULT_PICKUP_SLOTS = ["12:00–13:00", "13:00–14:00", "14:00–15:00"];
+// The first Friday on or after `today` that has no menu yet.
+export function suggestFriday(today: string, taken: ReadonlySet<string>): string {
+  let suggested = nextFriday(today);
+  while (taken.has(suggested)) suggested = addDays(suggested, 7);
+  return suggested;
+}
+
+// True for a YYYY-MM-DD date that is a Friday.
+export function isFriday(date: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(`${date}T00:00:00Z`).getUTCDay() === 5;
+}

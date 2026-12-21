@@ -1,4 +1,4 @@
-import type { Locale } from "@/core/locale";
+import type { Locale } from "./locale";
 
 // Adi's kitchen is in Israel: "today" and the deadline are Israel time.
 export const KITCHEN_TIME_ZONE = "Asia/Jerusalem";

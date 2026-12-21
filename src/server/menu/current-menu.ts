@@ -1,48 +1,20 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import type { DishCategory, DishRow, MenuItemRow, MenuRow } from "@/core/db-types";
-import { KITCHEN_TIME_ZONE } from "@/core/format";
+import type { DishRow, MenuItemRow, MenuRow } from "@/core/db-types";
+import { israelToday } from "@/core/kitchen-time";
+import { DISH_CATEGORIES, type CurrentMenu } from "@/core/menu";
 import { publicSupabase } from "@/server/supabase/public";
-
-// The menu groups, in the order they appear on the page.
-export const categories: readonly DishCategory[] = ["mains", "sides", "salads"];
-
-export type CurrentMenuDish = {
-  id: string;
-  category: DishCategory;
-  name: { he: string; en: string };
-  note: { he: string; en: string };
-  description: { he: string; en: string };
-  priceAgorot: number; // this week's price
-  photoUrl: string | null;
-  portionsLeft: number | null; // null = no limit
-};
-
-export type CurrentMenu = {
-  id: string;
-  fridayDate: string; // YYYY-MM-DD
-  orderDeadline: string; // ISO timestamp
-  pickupSlots: string[];
-  // Open for orders when this was loaded. The page can be up to about a minute
-  // behind; the order itself is checked again on the server (Milestone 5).
-  ordersOpen: boolean;
-  dishes: CurrentMenuDish[];
-};
 
 type ItemWithDish = Pick<MenuItemRow, "price_agorot" | "sort_order"> & {
   dishes: DishRow;
 };
 
-// Today's date in Israel, as YYYY-MM-DD.
-function todayInKitchen(now: Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: KITCHEN_TIME_ZONE,
-  }).format(now);
-}
-
 // The menu clients see: the nearest published (open or closed) menu whose
 // Friday is today or later. Null when Adi hasn't published one yet.
-// Cached for everyone and refreshed about once a minute.
+// Cached for everyone and refreshed about once a minute (cacheLife
+// "minutes"): the page may be up to about a minute behind, and admin saves
+// and new orders refresh it at once through the "menu" tag. Portions left
+// shown here are only a hint; place_order() checks the real numbers.
 export async function getCurrentMenu(): Promise<CurrentMenu | null> {
   "use cache";
   cacheLife("minutes");
@@ -55,7 +27,7 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
     .from("menus")
     .select("id, friday_date, order_deadline, pickup_slots, status")
     .in("status", ["open", "closed"])
-    .gte("friday_date", todayInKitchen(now))
+    .gte("friday_date", israelToday(now))
     .order("friday_date", { ascending: true })
     .limit(1)
     .maybeSingle<
@@ -92,7 +64,7 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
     .map((item) => ({ item, dish: item.dishes }))
     .sort(
       (a, b) =>
-        categories.indexOf(a.dish.category) - categories.indexOf(b.dish.category) ||
+        DISH_CATEGORIES.indexOf(a.dish.category) - DISH_CATEGORIES.indexOf(b.dish.category) ||
         a.item.sort_order - b.item.sort_order ||
         a.dish.sort_order - b.dish.sort_order,
     )

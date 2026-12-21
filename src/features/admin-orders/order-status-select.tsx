@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { orderStatusLabel, orderStatuses } from "@/i18n/admin-he";
+import { ORDER_STATUSES } from "@/core/menu";
+import { orderStatusLabel } from "@/i18n/admin-he";
 import type { OrderStatus } from "@/core/db-types";
 import { setOrderStatus } from "./actions";
 
@@ -38,7 +39,7 @@ export function OrderStatusSelect({
         onChange={(e) => change(e.target.value as OrderStatus)}
         className="rounded-lg border border-line bg-surface px-2 py-1"
       >
-        {orderStatuses.map((s) => (
+        {ORDER_STATUSES.map((s) => (
           <option key={s} value={s}>
             {orderStatusLabel[s]}
           </option>

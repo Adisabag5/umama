@@ -2,10 +2,11 @@
 
 import { useActionState } from "react";
 import { inputClass, primaryButton, card } from "@/components/ui/admin-classes";
-import { createMenu, type FormState } from "./actions";
+import { menuErrorText } from "@/i18n/admin-he";
+import { createMenu, type MenuFormResult } from "./actions";
 
 export function NewMenuForm({ suggested }: { suggested: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(createMenu, { error: null });
+  const [state, action, pending] = useActionState<MenuFormResult, FormData>(createMenu, null);
   return (
     <form action={action} className={`${card} flex flex-col gap-3`}>
       <h2 className="font-medium">תפריט חדש</h2>
@@ -25,7 +26,9 @@ export function NewMenuForm({ suggested }: { suggested: string }) {
       <p className="text-xs text-ink-muted">
         נוצר כטיוטה, שלקוחות לא רואים. ההזמנות נסגרות ביום רביעי ב-22:00, ואפשר לשנות את זה בתפריט.
       </p>
-      {state.error && <p role="alert" className="text-sm text-accent-soft-ink">{state.error}</p>}
+      {state && !state.ok && (
+        <p role="alert" className="text-sm text-accent-soft-ink">{menuErrorText[state.error.code]}</p>
+      )}
     </form>
   );
 }

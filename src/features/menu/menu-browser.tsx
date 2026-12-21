@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { DishCategory as Category } from "@/core/db-types";
 import { formatPrice } from "@/core/format";
+import { MAX_PORTIONS_PER_DISH } from "@/core/menu";
 import { OrderSheet, type CartLine } from "./order-sheet";
 
 // One dish, already in the page's language.
@@ -30,8 +31,6 @@ type Props = {
   // False after the deadline: the menu still shows, without add buttons.
   ordersOpen: boolean;
 };
-
-const MAX_PER_DISH = 20;
 
 // The menu: group tabs on top, the selected group's dishes below, the order
 // bar once something is in the cart. Only the dish list scrolls.
@@ -68,7 +67,7 @@ export function MenuBrowser({
   }
 
   function change(dish: MenuDish, by: number) {
-    const max = Math.min(MAX_PER_DISH, dish.portionsLeft ?? MAX_PER_DISH);
+    const max = Math.min(MAX_PORTIONS_PER_DISH, dish.portionsLeft ?? MAX_PORTIONS_PER_DISH);
     setCart((c) => {
       const next = Math.max(0, Math.min(max, (c[dish.id] ?? 0) + by));
       const rest = { ...c };
@@ -119,7 +118,7 @@ export function MenuBrowser({
             {shown.map((dish, i) => {
               const inCart = cart[dish.id] ?? 0;
               const soldOut = dish.portionsLeft === 0;
-              const max = Math.min(MAX_PER_DISH, dish.portionsLeft ?? MAX_PER_DISH);
+              const max = Math.min(MAX_PORTIONS_PER_DISH, dish.portionsLeft ?? MAX_PORTIONS_PER_DISH);
               return (
                 <li
                   key={dish.id}

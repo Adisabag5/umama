@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { formatPrice } from "@/core/format";
 import { placeOrder, type PlaceOrderResult } from "./actions";
+import { Sheet } from "./sheet";
 
 export type CartLine = {
   dishId: string;
@@ -51,7 +52,7 @@ export function OrderSheet({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!pickupSlot) {
-      setResult({ ok: false, error: "bad_pickup_slot" });
+      setResult({ ok: false, error: { code: "bad_pickup_slot" } });
       return;
     }
     startTransition(async () => {
@@ -76,14 +77,14 @@ export function OrderSheet({
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <p className="text-2xl font-medium">{t.successTitle}</p>
           <p className="text-ink-muted">
-            {t.successNumber.replace("{number}", String(result.number))} ·{" "}
-            {formatPrice(result.totalAgorot)}
+            {t.successNumber.replace("{number}", String(result.data.number))} ·{" "}
+            {formatPrice(result.data.totalAgorot)}
           </p>
-          {result.whatsappUrl ? (
+          {result.data.whatsappUrl ? (
             <>
               <p className="max-w-xs text-sm">{t.successBody}</p>
               <a
-                href={result.whatsappUrl}
+                href={result.data.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-3 w-full rounded-2xl bg-accent px-5 py-3.5 text-center font-medium text-accent-ink"
@@ -215,7 +216,7 @@ export function OrderSheet({
 
         {result && !result.ok && (
           <p role="alert" className="rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-soft-ink">
-            {t.errors[result.error]}
+            {t.errors[result.error.code]}
           </p>
         )}
 
@@ -228,15 +229,5 @@ export function OrderSheet({
         </button>
       </form>
     </Sheet>
-  );
-}
-
-function Sheet({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-20 bg-page">
-      <div className="mx-auto flex h-dvh w-full max-w-md flex-col px-5 pt-4">
-        {children}
-      </div>
-    </div>
   );
 }

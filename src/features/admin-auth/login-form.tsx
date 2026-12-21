@@ -1,13 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
-import { signIn, type SignInState } from "./actions";
+import { signInErrorText } from "@/i18n/admin-he";
+import { signIn, type SignInResult } from "./actions";
 import { inputClass } from "@/components/ui/admin-classes";
 
-export function LoginForm({ notice }: { notice: string | null }) {
-  const [state, action, pending] = useActionState<SignInState, FormData>(
+// `notAdmin`: the account that just signed in is not an admin.
+export function LoginForm({ notAdmin }: { notAdmin: boolean }) {
+  const [state, action, pending] = useActionState<SignInResult, FormData>(
     signIn,
-    { error: notice },
+    notAdmin ? { ok: false, error: { code: "not_admin" } } : null,
   );
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -33,9 +35,9 @@ export function LoginForm({ notice }: { notice: string | null }) {
           className={`${inputClass} text-start`}
         />
       </label>
-      {state.error && (
+      {state && !state.ok && (
         <p role="alert" className="rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-soft-ink">
-          {state.error}
+          {signInErrorText[state.error.code]}
         </p>
       )}
       <button

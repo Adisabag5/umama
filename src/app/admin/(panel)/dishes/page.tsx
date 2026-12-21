@@ -1,20 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { requireAdmin } from "@/server/admin/session";
-import { categoryLabel } from "@/i18n/admin-he";
-import { categories } from "@/server/menu/current-menu";
-import type { DishRow } from "@/core/db-types";
 import { formatPrice } from "@/core/format";
+import { DISH_CATEGORIES } from "@/core/menu";
 import { card, primaryButton } from "@/components/ui/admin-classes";
+import { categoryLabel } from "@/i18n/admin-he";
+import { listDishes } from "@/server/admin/dishes";
+import { requireAdmin } from "@/server/admin/session";
 
 export default async function DishesPage() {
-  const supabase = await requireAdmin();
-  const { data: dishes } = await supabase
-    .from("dishes")
-    .select("id, category, name_he, note_he, price_agorot, photo_url, active, sort_order")
-    .order("sort_order")
-    .order("name_he")
-    .returns<Pick<DishRow, "id" | "category" | "name_he" | "note_he" | "price_agorot" | "photo_url" | "active" | "sort_order">[]>();
+  await requireAdmin();
+  const dishes = await listDishes();
 
   return (
     <main className="flex flex-col gap-5 pt-5">
@@ -24,8 +19,8 @@ export default async function DishesPage() {
           + מנה חדשה
         </Link>
       </div>
-      {categories.map((category) => {
-        const list = (dishes ?? []).filter((d) => d.category === category);
+      {DISH_CATEGORIES.map((category) => {
+        const list = dishes.filter((d) => d.category === category);
         if (!list.length) return null;
         return (
           <section key={category}>

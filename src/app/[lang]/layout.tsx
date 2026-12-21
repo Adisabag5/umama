@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { directionOf, hasLocale, locales } from "@/core/locale";
+import { directionOf, hasLocale, LOCALES } from "@/core/locale";
 import { getDictionary } from "@/i18n/dictionaries";
 import { fraunces, rubik } from "@/styles/fonts";
 import "@/styles/globals.css";
 
 export function generateStaticParams() {
-  return locales.map((lang) => ({ lang }));
+  return LOCALES.map((lang) => ({ lang }));
 }
 
 export async function generateMetadata({

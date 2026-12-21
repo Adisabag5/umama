@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "@/core/locale";
 import { getDictionary } from "@/i18n/dictionaries";
 import { formatDeadline, formatFriday } from "@/core/format";
-import { categories, getCurrentMenu } from "@/server/menu/current-menu";
+import { DISH_CATEGORIES } from "@/core/menu";
+import { getCurrentMenu } from "@/server/menu/current-menu";
 import { MenuBrowser, type MenuDish } from "@/features/menu/menu-browser";
 
 // The menu page: this Friday's menu from Supabase. The page is exactly one
@@ -30,7 +31,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     })) ?? [];
 
   // Only groups that have dishes this week get a tab.
-  const groups = categories
+  const groups = DISH_CATEGORIES
     .filter((id) => dishes.some((d) => d.category === id))
     .map((id) => ({ id, label: dict.home.categories[id] }));
 

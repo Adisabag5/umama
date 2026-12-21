@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { defaultLocale, locales } from "@/core/locale";
+import { DEFAULT_LOCALE, LOCALES } from "@/core/locale";
 import { refreshSession } from "@/server/supabase/proxy-session";
 
 export async function proxy(request: NextRequest) {
@@ -11,12 +11,12 @@ export async function proxy(request: NextRequest) {
   }
 
   // Every client page lives under /he or /en. A path without one goes to Hebrew.
-  const hasLocale = locales.some(
+  const hasLocale = LOCALES.some(
     (l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`),
   );
   if (hasLocale) return;
 
-  request.nextUrl.pathname = `/${defaultLocale}${pathname === "/" ? "" : pathname}`;
+  request.nextUrl.pathname = `/${DEFAULT_LOCALE}${pathname === "/" ? "" : pathname}`;
   return NextResponse.redirect(request.nextUrl);
 }
 
