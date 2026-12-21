@@ -76,7 +76,7 @@ export async function saveDish(
         .single<{ id: string }>()
     : await supabase.from("dishes").insert(row).select("id").single<{ id: string }>();
   if (error || !data) {
-    console.error("saveDish:", error?.message);
+    logFailure("saveDish", error, error ? undefined : "no_data");
     return fail("save_failed");
   }
   return ok({ id: data.id });
@@ -122,7 +122,7 @@ export async function deleteDish(
     ? { error: itemsError }
     : await supabase.from("dishes").delete().eq("id", dishId);
   if (error) {
-    console.error("deleteDish:", error.message);
+    logFailure("deleteDish", error);
     return fail("delete_failed");
   }
 

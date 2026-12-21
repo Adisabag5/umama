@@ -164,6 +164,10 @@ After launch: client history, inventory, expenses and weekly profit.
   saved while one runs (U-09). Files can still be left unused (a photo uploaded and the
   form closed without saving, or a failed cleanup); they are public and harmless, and a
   cleanup of files no dish points at can be done by hand in Supabase Storage.
+- **Logs** (CA-14, U-10): only through `logFailure(operation, error, code?)` in
+  `server/log.ts` — one JSON line with the operation and an error code. Never
+  `console.*` elsewhere, never a provider message or exception (they can quote a
+  client's name, phone or notes). Thrown read errors name only the operation.
 - **Admin forms** (U-08): actions return `fieldErrors` keyed by the form's input names
   (`invalid(..., inputName)`; nested menu dishes become `price_<id>` / `limit_<id>`) and
   the typed `values` (`formValues`, never passwords). Forms use `useFormErrors`

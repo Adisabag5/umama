@@ -3,7 +3,9 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { DishRow, MenuItemRow, MenuRow } from "@/core/db-types";
 import { israelToday } from "@/core/kitchen-time";
 import { DISH_CATEGORIES, type CurrentMenu } from "@/core/menu";
+import { logFailure } from "@/server/log";
 import { publicSupabase } from "@/server/supabase/public";
+import { rowOrNull, rowsOf } from "@/server/supabase/read";
 import type { RpcResult } from "@/server/supabase/server";
 
 type ItemWithDish = Pick<MenuItemRow, "price_agorot" | "sort_order"> & {
@@ -24,26 +26,30 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
   const now = new Date();
   const supabase = publicSupabase();
 
-  const { data: menu, error: menuError } = await supabase
-    .from("menus")
-    .select("id, friday_date, order_deadline, pickup_slots, status")
-    .in("status", ["open", "closed"])
-    .gte("friday_date", israelToday(now))
-    .order("friday_date", { ascending: true })
-    .limit(1)
-    .maybeSingle<
-      Pick<MenuRow, "id" | "friday_date" | "order_deadline" | "pickup_slots" | "status">
-    >();
-  if (menuError) throw new Error(`Loading the menu failed: ${menuError.message}`);
+  const menu = rowOrNull(
+    "getCurrentMenu.menu",
+    await supabase
+      .from("menus")
+      .select("id, friday_date, order_deadline, pickup_slots, status")
+      .in("status", ["open", "closed"])
+      .gte("friday_date", israelToday(now))
+      .order("friday_date", { ascending: true })
+      .limit(1)
+      .maybeSingle<
+        Pick<MenuRow, "id" | "friday_date" | "order_deadline" | "pickup_slots" | "status">
+      >(),
+  );
   if (!menu) return null;
 
   // Inner join: an item whose dish is hidden (inactive) drops out.
-  const { data: items, error: itemsError } = await supabase
-    .from("menu_items")
-    .select("price_agorot, sort_order, dishes!inner(*)")
-    .eq("menu_id", menu.id)
-    .returns<ItemWithDish[]>();
-  if (itemsError) throw new Error(`Loading the dishes failed: ${itemsError.message}`);
+  const items = rowsOf(
+    "getCurrentMenu.items",
+    await supabase
+      .from("menu_items")
+      .select("price_agorot, sort_order, dishes!inner(*)")
+      .eq("menu_id", menu.id)
+      .returns<ItemWithDish[]>(),
+  );
 
   // Portions left of dishes with a limit (supabase/migrations/0002). If that
   // lookup fails the menu still shows, without "sold out" marks; the order
@@ -52,7 +58,7 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
   const { data: left, error: leftError } = (await supabase.rpc("menu_portions_left", {
     p_menu_id: menu.id,
   })) as RpcResult;
-  if (leftError) console.error("Loading portions left failed:", leftError.message);
+  if (leftError) logFailure("getCurrentMenu.portionsLeft", leftError);
   for (const row of (left ?? []) as { dish_id: string; portions_left: number }[]) {
     portionsLeft.set(row.dish_id, row.portions_left);
   }

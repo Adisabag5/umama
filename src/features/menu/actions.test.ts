@@ -99,4 +99,29 @@ describe("placeOrder", () => {
     });
     expect(await placeOrder(order)).toEqual({ ok: false, error: { code: "server_error" } });
   });
+
+  it("logs only an operation and a code when the order fails — no name, phone or notes (U-10)", async () => {
+    const leaky = `new row for client Dana, phone +972501234567, notes no nuts`;
+    fakeDb({ rpc: { place_order: { error: { message: leaky, code: "23514" } } } });
+    expect(await placeOrder({ ...order, notes: "no nuts" })).toEqual({
+      ok: false,
+      error: { code: "server_error" },
+    });
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    for (const secret of ["Dana", "+972501234567", "050-123-4567", "no nuts"]) {
+      expect(logged).not.toContain(secret);
+    }
+    expect(vi.mocked(console.error).mock.calls).toEqual([
+      ['{"level":"error","operation":"placeOrder","code":"23514"}'],
+    ]);
+  });
+
+  it("logs no exception text when Supabase can't be reached (U-10)", async () => {
+    const db = fakeDb();
+    db.client.rpc.mockImplementationOnce(() => Promise.reject(new Error("fetch failed for Dana")));
+    expect(await placeOrder(order)).toEqual({ ok: false, error: { code: "server_error" } });
+    expect(vi.mocked(console.error).mock.calls).toEqual([
+      ['{"level":"error","operation":"placeOrder","code":"unreachable"}'],
+    ]);
+  });
 });

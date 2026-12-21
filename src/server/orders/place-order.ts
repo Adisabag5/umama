@@ -3,6 +3,7 @@ import { fail, ok, type ActionResult } from "@/core/action-result";
 import type { PlacedOrder, PlaceOrderData, PlaceOrderError } from "@/core/schemas/place-order";
 import { orderMessage, whatsappLink, type SavedOrder } from "@/core/whatsapp";
 import { env } from "@/server/env";
+import { logFailure } from "@/server/log";
 import { adminSupabase } from "@/server/supabase/admin";
 import type { RpcResult } from "@/server/supabase/server";
 
@@ -26,7 +27,7 @@ export async function placeOrder(
   const { lang, menuId, name, phone, pickupSlot, notes, items } = input;
 
   let data: unknown;
-  let error: { message: string } | null;
+  let error: { message: string; code?: string } | null;
   try {
     ({ data, error } = (await adminSupabase().rpc("place_order", {
       p_menu_id: menuId,
@@ -37,17 +38,19 @@ export async function placeOrder(
       p_items: items.map((i) => ({ dish_id: i.dishId, quantity: i.quantity })),
     })) as RpcResult);
   } catch (e) {
-    // e.g. Supabase can't be reached: the client sees a gentle error, Adi a log.
-    console.error("place_order could not run:", e instanceof Error ? e.message : e);
+    // e.g. Supabase can't be reached: the client sees a gentle error, Adi a
+    // log line with no exception text (CA-14).
+    logFailure("placeOrder", e, "unreachable");
     return fail("server_error");
   }
   if (error) {
     const known = DB_ERRORS[error.message];
-    if (!known) console.error("place_order failed:", error.message);
+    // Messages can quote the client's name or phone: log the code only.
+    if (!known) logFailure("placeOrder", error);
     return fail(known ?? "server_error");
   }
   if (!data) {
-    console.error("place_order returned nothing");
+    logFailure("placeOrder", undefined, "no_data");
     return fail("server_error");
   }
   const order = data as SavedOrder;
@@ -63,10 +66,13 @@ export async function placeOrder(
 }
 
 async function fridayOf(menuId: string): Promise<string | null> {
-  const { data } = await adminSupabase()
+  // The order is already saved: if this read fails, the message just leaves
+  // out the date.
+  const { data, error } = await adminSupabase()
     .from("menus")
     .select("friday_date")
     .eq("id", menuId)
     .maybeSingle<{ friday_date: string }>();
+  if (error) logFailure("placeOrder.friday", error);
   return data?.friday_date ?? null;
 }

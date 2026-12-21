@@ -106,6 +106,9 @@ describe("getCurrentMenu", () => {
 
   it("fails loudly when the menu can't be loaded", async () => {
     fakeDb({ tables: { menus: { select: { error: { message: "down" } } } } });
-    await expect(getCurrentMenu()).rejects.toThrow("Loading the menu failed: down");
+    // The thrown message names the operation only; the provider's text is
+    // never in it or in the log (U-10).
+    await expect(getCurrentMenu()).rejects.toThrow("getCurrentMenu.menu failed");
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("down");
   });
 });
