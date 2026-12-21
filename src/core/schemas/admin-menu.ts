@@ -18,6 +18,7 @@ export const MENU_ERRORS = [
   "open_without_dishes",
   "save_failed",
   "items_not_saved",
+  "copy_failed",
   "delete_failed",
   "menu_has_orders",
 ] as const;

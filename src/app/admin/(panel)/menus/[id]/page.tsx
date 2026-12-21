@@ -5,12 +5,12 @@ import { isoToIsraelLocal } from "@/core/kitchen-time";
 import { editorDishes } from "@/core/menu-editor";
 import { ADMIN_ID } from "@/core/schemas/fields";
 import { MenuEditor } from "@/features/admin-menus/menu-editor";
-import { categoryLabel } from "@/i18n/admin-he";
+import { adminNoticeText, categoryLabel } from "@/i18n/admin-he";
 import { getMenuForEditor } from "@/server/admin/menus";
 import { requireAdmin } from "@/server/admin/session";
 
-export default async function MenuPage({ params }: PageProps<"/admin/menus/[id]">) {
-  const { id } = await params;
+export default async function MenuPage({ params, searchParams }: PageProps<"/admin/menus/[id]">) {
+  const [{ id }, { copy }] = await Promise.all([params, searchParams]);
   await requireAdmin();
   if (!ADMIN_ID.test(id)) notFound();
 
@@ -37,6 +37,14 @@ export default async function MenuPage({ params }: PageProps<"/admin/menus/[id]"
           </p>
         )}
       </div>
+      {copy === "failed" && (
+        <p
+          role="alert"
+          className="rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-soft-ink"
+        >
+          {adminNoticeText.dishesNotCopied}
+        </p>
+      )}
       <MenuEditor
         menuId={menu.id}
         deadline={isoToIsraelLocal(menu.order_deadline)}

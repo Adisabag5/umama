@@ -27,7 +27,8 @@ export async function createMenu(_prev: MenuFormResult, form: FormData): Promise
   if (!result.ok) return result;
 
   revalidatePath("/admin", "layout");
-  redirect(`/admin/menus/${result.data.id}`);
+  const { id, dishesCopied } = result.data;
+  redirect(dishesCopied ? `/admin/menus/${id}` : `/admin/menus/${id}?copy=failed`);
 }
 
 // Saves the whole menu form: deadline, pickup times, status and dishes.
@@ -43,10 +44,11 @@ export async function saveMenu(
   if (!parsed.success) return invalid(parsed.error, MENU_ERRORS, "save_failed");
 
   const result = await menus.saveMenu(supabase, id.data, parsed.data);
-  if (!result.ok) return result;
-
-  updateTag("menu"); // the public page shows the change right away
-  revalidatePath("/admin", "layout");
+  // items_not_saved: the menu row did save, and is live — refresh for it too.
+  if (result.ok || result.error.code === "items_not_saved") {
+    updateTag("menu"); // the public page shows the change right away
+    revalidatePath("/admin", "layout");
+  }
   return result;
 }
 

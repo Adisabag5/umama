@@ -51,11 +51,17 @@ export async function getMenuForEditor(menuId: string): Promise<AdminMenuForEdit
 
 // A new Friday menu, as a hidden draft. Orders close Wednesday 22:00 by
 // default. With "copy" on, it starts with the dishes, week prices and limits
-// of the latest menu. Returns the new menu's id.
+// of the latest menu.
+//
+// Not one transaction (CLAUDE.md, DA-10): the menu and its copied dishes are
+// two writes. Everything that can fail before the menu exists is checked
+// first (U-05); if the dishes then fail to copy, the new menu is deleted
+// again. Only if that undo fails too does the menu stay, without dishes, and
+// the result says so (dishesCopied: false) so the editor can tell Adi.
 export async function createMenu(
   supabase: AdminSupabase,
   input: NewMenuData,
-): Promise<ActionResult<{ id: string }, MenuError>> {
+): Promise<ActionResult<{ id: string; dishesCopied: boolean }, MenuError>> {
   const friday = input.friday_date;
   if (friday < israelToday()) return fail("date_passed");
 
@@ -72,6 +78,28 @@ export async function createMenu(
     return fail("save_failed");
   }
 
+  // The dishes to copy, read before anything is created: a failed read is
+  // not an empty menu.
+  let toCopy: Pick<MenuItemRow, "dish_id" | "price_agorot" | "portion_limit" | "sort_order">[] = [];
+  if (input.copy && latest) {
+    const { data: items, error: itemsError } = await supabase
+      .from("menu_items")
+      .select("dish_id, price_agorot, portion_limit, sort_order, dishes!inner(active)")
+      .eq("menu_id", latest.id)
+      .eq("dishes.active", true)
+      .returns<(MenuItemRow & { dishes: unknown })[]>();
+    if (itemsError || !items) {
+      logFailure("createMenu.copySource", itemsError, itemsError ? undefined : "no_data");
+      return fail("save_failed");
+    }
+    toCopy = items.map(({ dish_id, price_agorot, portion_limit, sort_order }) => ({
+      dish_id,
+      price_agorot,
+      portion_limit,
+      sort_order,
+    }));
+  }
+
   const { data: menu, error } = await supabase
     .from("menus")
     .insert({
@@ -84,33 +112,34 @@ export async function createMenu(
     .single<{ id: string }>();
   if (error || !menu) {
     if (error?.code === "23505") return fail("menu_exists");
-    console.error("createMenu:", error?.message);
+    logFailure("createMenu", error, error ? undefined : "no_data");
     return fail("save_failed");
   }
 
-  if (input.copy && latest) {
-    const { data: items } = await supabase
+  if (toCopy.length) {
+    const { error: copyError } = await supabase
       .from("menu_items")
-      .select("dish_id, price_agorot, portion_limit, sort_order, dishes!inner(active)")
-      .eq("menu_id", latest.id)
-      .eq("dishes.active", true)
-      .returns<(MenuItemRow & { dishes: unknown })[]>();
-    if (items?.length) {
-      await supabase.from("menu_items").insert(
-        items.map(({ dish_id, price_agorot, portion_limit, sort_order }) => ({
-          menu_id: menu.id,
-          dish_id,
-          price_agorot,
-          portion_limit,
-          sort_order,
-        })),
-      );
+      .insert(toCopy.map((item) => ({ ...item, menu_id: menu.id })));
+    if (copyError) {
+      logFailure("createMenu.copy", copyError);
+      // Undo: the new draft has no orders and no dishes yet.
+      const { error: undoError } = await supabase.from("menus").delete().eq("id", menu.id);
+      if (!undoError) return fail("copy_failed");
+      logFailure("createMenu.undo", undoError);
+      return ok({ id: menu.id, dishesCopied: false });
     }
   }
-  return ok({ id: menu.id });
+  return ok({ id: menu.id, dishesCopied: true });
 }
 
 // Saves the whole menu form: deadline, pickup times, status and dishes.
+//
+// Not one transaction (CLAUDE.md, DA-10): the menu row, then its dishes.
+// The chosen dishes are saved before the dropped ones are removed, so a
+// failure part-way never leaves fewer dishes than either version had. When
+// the menu row saved but its dishes didn't, the result is items_not_saved —
+// the caller must still refresh the caches, because the saved part is live
+// (U-06).
 export async function saveMenu(
   supabase: AdminSupabase,
   menuId: string,
@@ -124,29 +153,39 @@ export async function saveMenu(
     sort_order: index,
   }));
 
-  const { error: menuError } = await supabase
+  const { data: updated, error: menuError } = await supabase
     .from("menus")
     .update({
       order_deadline: input.order_deadline,
       pickup_slots: input.pickup_slots,
       status: input.status,
     })
-    .eq("id", menuId);
+    .eq("id", menuId)
+    .select("id")
+    .returns<{ id: string }[]>();
   if (menuError) {
-    console.error("saveMenu:", menuError.message);
+    logFailure("saveMenu", menuError);
     return fail("save_failed");
   }
+  if (updated?.length !== 1) return fail("bad_menu");
 
-  // Dishes taken off the menu, then the chosen ones added or updated.
+  if (items.length) {
+    const { error: upsertError } = await supabase
+      .from("menu_items")
+      .upsert(items, { onConflict: "menu_id,dish_id" });
+    if (upsertError) {
+      logFailure("saveMenu.items", upsertError);
+      return fail("items_not_saved");
+    }
+  }
+
+  // Then the dishes taken off the menu.
   const keep = items.map((i) => i.dish_id);
   let remove = supabase.from("menu_items").delete().eq("menu_id", menuId);
   if (keep.length) remove = remove.not("dish_id", "in", `(${keep.join(",")})`);
   const { error: removeError } = await remove;
-  const { error: upsertError } = items.length
-    ? await supabase.from("menu_items").upsert(items, { onConflict: "menu_id,dish_id" })
-    : { error: null };
-  if (removeError || upsertError) {
-    console.error("saveMenu items:", (removeError ?? upsertError)?.message);
+  if (removeError) {
+    logFailure("saveMenu.remove", removeError);
     return fail("items_not_saved");
   }
   return ok(null);
@@ -169,7 +208,7 @@ export async function deleteMenu(
   if (count > 0) return fail("menu_has_orders");
   const { error } = await supabase.from("menus").delete().eq("id", menuId);
   if (error) {
-    console.error("deleteMenu:", error.message);
+    logFailure("deleteMenu", error);
     return fail("delete_failed");
   }
   return ok(null);

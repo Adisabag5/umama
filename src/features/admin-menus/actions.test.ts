@@ -1,4 +1,4 @@
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/testing/fake-db";
 import { ADMIN, NOT_ADMIN, SIGNED_OUT } from "@/testing/fake-supabase";
@@ -110,6 +110,74 @@ describe("createMenu", () => {
     });
   });
 
+  describe("copying last week's dishes (U-05)", () => {
+    const last = { id: "last", pickup_slots: ["10:00–11:00"] };
+    const copied = [
+      { dish_id: DISH, price_agorot: 5000, portion_limit: 4, sort_order: 0, dishes: {} },
+    ];
+    const run = () => createMenu(null, form({ friday_date: FAR_FRIDAY, copy: "on" }));
+
+    it("creates nothing when last week's dishes can't be read", async () => {
+      const db = fakeDb({
+        ...ADMIN,
+        tables: {
+          menus: { select: { data: last } },
+          menu_items: { select: { error: { message: "boom" } } },
+        },
+      });
+      expect(await run()).toEqual({ ok: false, error: { code: "save_failed" } });
+      expect(db.writes()).toEqual([]);
+    });
+
+    it("an empty last menu is copied as an empty menu", async () => {
+      const db = fakeDb({
+        ...ADMIN,
+        tables: {
+          menus: { select: { data: last }, insert: { data: { id: MENU } } },
+          menu_items: { select: { data: [] } },
+        },
+      });
+      await expect(run()).rejects.toEqual(new RedirectError(`/admin/menus/${MENU}`));
+      expect(db.writes().map((w) => [w.table, w.operation])).toEqual([["menus", "insert"]]);
+    });
+
+    it("undoes the new menu when the dishes can't be copied", async () => {
+      const db = fakeDb({
+        ...ADMIN,
+        tables: {
+          menus: {
+            select: { data: last },
+            insert: { data: { id: MENU } },
+            delete: { data: [{ id: MENU }] },
+          },
+          menu_items: { select: { data: copied }, insert: { error: { message: "boom" } } },
+        },
+      });
+      expect(await run()).toEqual({ ok: false, error: { code: "copy_failed" } });
+      expect(db.writes().map((w) => [w.table, w.operation])).toEqual([
+        ["menus", "insert"],
+        ["menu_items", "insert"],
+        ["menus", "delete"],
+      ]);
+      expect(db.writes()[2]?.filters).toContainEqual(["eq", "id", MENU]);
+    });
+
+    it("if the undo fails too, opens the new menu and says its dishes weren't copied", async () => {
+      fakeDb({
+        ...ADMIN,
+        tables: {
+          menus: {
+            select: { data: last },
+            insert: { data: { id: MENU } },
+            delete: { error: { message: "boom" } },
+          },
+          menu_items: { select: { data: copied }, insert: { error: { message: "boom" } } },
+        },
+      });
+      await expect(run()).rejects.toEqual(new RedirectError(`/admin/menus/${MENU}?copy=failed`));
+    });
+  });
+
   it("says so when the Friday already has a menu", async () => {
     fakeDb({
       ...ADMIN,
@@ -140,26 +208,71 @@ describe("saveMenu", () => {
     }
   });
 
+  const menuSaved = { menus: { update: { data: [{ id: MENU }] } } };
+
   it("saves the menu and its dishes, and refreshes the public page", async () => {
-    const db = fakeDb(ADMIN);
+    const db = fakeDb({ ...ADMIN, tables: menuSaved });
     expect(await saveMenu(MENU, null, editor("open"))).toEqual({ ok: true, data: null });
+    // The chosen dishes are saved before the others are removed, so a failure
+    // part-way never leaves a menu with fewer dishes than either version.
     expect(db.writes().map((w) => [w.table, w.operation])).toEqual([
       ["menus", "update"],
-      ["menu_items", "delete"],
       ["menu_items", "upsert"],
+      ["menu_items", "delete"],
     ]);
-    expect(db.writes()[2]?.values).toEqual([
+    expect(db.writes()[1]?.values).toEqual([
       { menu_id: MENU, dish_id: DISH, price_agorot: null, portion_limit: 10, sort_order: 0 },
     ]);
     expect(updateTag).toHaveBeenCalledWith("menu");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
   });
 
-  it("says when the dishes didn't save", async () => {
-    fakeDb({ ...ADMIN, tables: { menu_items: { upsert: { error: { message: "boom" } } } } });
+  // U-06: the menu row is saved first. If the dishes then fail, the saved
+  // part is already live, so the caches are refreshed anyway (this test
+  // used to expect no refresh).
+  it("refreshes the caches when the menu saved but its dishes didn't", async () => {
+    fakeDb({
+      ...ADMIN,
+      tables: { ...menuSaved, menu_items: { upsert: { error: { message: "boom" } } } },
+    });
     expect(await saveMenu(MENU, null, editor("open"))).toEqual({
       ok: false,
       error: { code: "items_not_saved" },
     });
+    expect(updateTag).toHaveBeenCalledWith("menu");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
+  });
+
+  it("also when removing dropped dishes fails", async () => {
+    fakeDb({
+      ...ADMIN,
+      tables: { ...menuSaved, menu_items: { delete: { error: { message: "boom" } } } },
+    });
+    expect(await saveMenu(MENU, null, editor("open"))).toEqual({
+      ok: false,
+      error: { code: "items_not_saved" },
+    });
+    expect(updateTag).toHaveBeenCalledWith("menu");
+  });
+
+  it("refreshes nothing when nothing was saved", async () => {
+    const db = fakeDb({ ...ADMIN, tables: { menus: { update: { error: { message: "boom" } } } } });
+    expect(await saveMenu(MENU, null, editor("open"))).toEqual({
+      ok: false,
+      error: { code: "save_failed" },
+    });
+    expect(db.writes().map((w) => w.table)).toEqual(["menus"]);
+    expect(updateTag).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("touches no dishes when the menu doesn't exist", async () => {
+    const db = fakeDb({ ...ADMIN, tables: { menus: { update: { data: [] } } } });
+    expect(await saveMenu(MENU, null, editor("open"))).toEqual({
+      ok: false,
+      error: { code: "bad_menu" },
+    });
+    expect(db.writes().map((w) => w.table)).toEqual(["menus"]);
     expect(updateTag).not.toHaveBeenCalled();
   });
 });

@@ -53,6 +53,7 @@ export const menuErrorText: Record<MenuError, string> = {
   open_without_dishes: "אי אפשר לפתוח תפריט בלי מנות.",
   save_failed: "לא נשמר. נסו שוב.",
   items_not_saved: "התפריט נשמר, אבל המנות לא. נסו שוב.",
+  copy_failed: "לא הצלחנו להעתיק את המנות מהשבוע הקודם, אז התפריט לא נוצר. נסו שוב.",
   delete_failed: "לא נמחק. נסו שוב.",
   menu_has_orders: "יש הזמנות בתפריט הזה, אז אי אפשר למחוק אותו. אפשר לסגור אותו.",
 };
@@ -70,6 +71,7 @@ export const adminNoticeText = {
   loadFailedBody: "שום דבר לא נשמר או נמחק. בדקו את החיבור ונסו שוב.",
   retry: "לנסות שוב",
   noDishes: "עוד אין מנות.",
+  dishesNotCopied: "התפריט נוצר, אבל המנות מהשבוע הקודם לא הועתקו. אפשר לסמן אותן כאן ולשמור.",
   noMenus: "עוד אין תפריטים. אפשר ליצור את הראשון למעלה.",
   photoUploadFailed: "ההעלאה לא הצליחה. נסו תמונה אחרת.",
 } as const;

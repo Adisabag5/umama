@@ -46,7 +46,11 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   (2026-12-21).
 - **DA-10:** saving a menu (menu row, then its dishes), deleting a dish (off menus, then
   the dish) and copying last week's dishes are separate writes, not one transaction.
-  Fixing it needs a database function (a new migration) (2026-12-21).
+  Fixing it needs database functions (a new migration; ask Adi). Until then each step is
+  checked and nothing fails silently: every read a write depends on happens first; a
+  failed copy deletes the new menu again (or, if that fails too, the editor says the
+  dishes weren't copied); a menu save adds the chosen dishes before removing dropped
+  ones, and refreshes the caches whenever the menu row saved (2026-12-21).
 - **DA-5:** admin lists (one Friday's orders, all dishes, all menus in the Friday picker)
   have no pagination: a one-person business has tens of rows (2026-12-21).
 - **UI-15, UI-12:** the order form is a hand-built full-screen sheet (no Escape, focus is
