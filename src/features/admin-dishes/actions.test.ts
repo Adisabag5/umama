@@ -54,15 +54,28 @@ describe("saveDish", () => {
     expect(db.writes()).toEqual([]);
   });
 
-  it("returns the first problem with the form, before touching the database", async () => {
+  it("checks the admin before reading the form", async () => {
+    const db = fakeDb(SIGNED_OUT);
+    await expect(saveDish(DISH, null, dishForm({ price: "free" }))).rejects.toEqual(
+      new RedirectError("/admin/login"),
+    );
+    expect(db.writes()).toEqual([]);
+  });
+
+  it("returns the first problem with the form, before touching any table", async () => {
     const db = fakeDb(ADMIN);
     const result = await saveDish(DISH, null, dishForm({ price: "free" }));
     expect(result).toMatchObject({ ok: false, error: { code: "bad_price" } });
     expect(result?.ok === false && result.error.fieldErrors).toEqual({
       price_agorot: ["bad_price"],
     });
-    expect(db.auth.getUser).not.toHaveBeenCalled();
     expect(db.queries).toEqual([]);
+  });
+
+  it("checks the admin once per save", async () => {
+    const db = fakeDb({ ...ADMIN, tables: { dishes: { update: { data: { id: DISH } } } } });
+    await saveDish(DISH, null, dishForm({ photo_url: OWN_PHOTO }));
+    expect(db.auth.getUser).toHaveBeenCalledTimes(1);
   });
 
   it("saves an existing dish and refreshes the public menu", async () => {

@@ -8,7 +8,16 @@ import { serverSupabase, type RpcResult } from "@/server/supabase/server";
 // getUser() asks Supabase to confirm the session, so a forged cookie doesn't
 // get through; the database checks is_admin() again on every row (0003).
 // cache() only saves repeat lookups while one page renders; it is not the check.
-export const requireAdmin = cache(async () => {
+declare const verifiedAdmin: unique symbol;
+
+// Supabase as a verified admin. Only requireAdmin() makes one, so a server/admin
+// write that takes it as its first argument cannot run without the check —
+// and the check runs once per action (React cache() does nothing in actions).
+export type AdminSupabase = Awaited<ReturnType<typeof serverSupabase>> & {
+  readonly [verifiedAdmin]: true;
+};
+
+export const requireAdmin = cache(async (): Promise<AdminSupabase> => {
   const supabase = await serverSupabase();
   const {
     data: { user },
@@ -20,5 +29,5 @@ export const requireAdmin = cache(async () => {
     await supabase.auth.signOut();
     redirect("/admin/login?error=not_admin");
   }
-  return supabase;
+  return supabase as AdminSupabase;
 });

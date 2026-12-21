@@ -5,7 +5,7 @@ import type { MenuItemRow, MenuRow } from "@/core/db-types";
 import { addDays, israelLocalToIso, israelToday } from "@/core/kitchen-time";
 import { DEFAULT_PICKUP_SLOTS } from "@/core/menu";
 import type { MenuError, MenuFormData, NewMenuData } from "@/core/schemas/admin-menu";
-import { requireAdmin } from "./session";
+import { requireAdmin, type AdminSupabase } from "./session";
 
 const MENUS_LISTED = 20;
 
@@ -42,9 +42,9 @@ export async function getMenuForEditor(menuId: string): Promise<AdminMenuForEdit
 // default. With "copy" on, it starts with the dishes, week prices and limits
 // of the latest menu. Returns the new menu's id.
 export async function createMenu(
+  supabase: AdminSupabase,
   input: NewMenuData,
 ): Promise<ActionResult<{ id: string }, MenuError>> {
-  const supabase = await requireAdmin();
   const friday = input.friday_date;
   if (friday < israelToday()) return fail("date_passed");
 
@@ -95,10 +95,10 @@ export async function createMenu(
 
 // Saves the whole menu form: deadline, pickup times, status and dishes.
 export async function saveMenu(
+  supabase: AdminSupabase,
   menuId: string,
   input: MenuFormData,
 ): Promise<ActionResult<null, MenuError>> {
-  const supabase = await requireAdmin();
   const items: MenuItemRow[] = input.dishes.map((d, index) => ({
     menu_id: menuId,
     dish_id: d.dish_id,
@@ -136,8 +136,10 @@ export async function saveMenu(
 }
 
 // Only a menu nobody ordered from can be deleted.
-export async function deleteMenu(menuId: string): Promise<ActionResult<null, MenuError>> {
-  const supabase = await requireAdmin();
+export async function deleteMenu(
+  supabase: AdminSupabase,
+  menuId: string,
+): Promise<ActionResult<null, MenuError>> {
   const { count } = await supabase
     .from("orders")
     .select("id", { count: "exact", head: true })

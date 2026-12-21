@@ -4,7 +4,7 @@ import type { AdminDishListItem } from "@/core/admin-views";
 import type { DishRow } from "@/core/db-types";
 import type { DishError, DishFormData } from "@/core/schemas/admin-dish";
 import { dishPhotoPrefix } from "@/server/supabase/public";
-import { requireAdmin } from "./session";
+import { requireAdmin, type AdminSupabase } from "./session";
 
 export async function listDishes(): Promise<AdminDishListItem[]> {
   const supabase = await requireAdmin();
@@ -29,11 +29,10 @@ export async function getDish(dishId: string): Promise<DishRow | null> {
 
 // Adds a dish (dishId null) or saves an existing one. Returns its id.
 export async function saveDish(
+  supabase: AdminSupabase,
   dishId: string | null,
   input: DishFormData,
 ): Promise<ActionResult<{ id: string }, DishError>> {
-  const supabase = await requireAdmin();
-
   // Only photos from Umama's own storage, or the old stock photos already saved.
   const photo = input.photo_url;
   if (photo && !photo.startsWith(dishPhotoPrefix()) && photo !== input.photo_url_before) {
@@ -72,9 +71,10 @@ export async function saveDish(
 // Deletes a dish for good. A dish someone already ordered can't be deleted:
 // past orders point at it, so it can only be hidden. If the dish is on menus,
 // it is taken off them first. Its photo is removed from storage too.
-export async function deleteDish(dishId: string): Promise<ActionResult<null, DishError>> {
-  const supabase = await requireAdmin();
-
+export async function deleteDish(
+  supabase: AdminSupabase,
+  dishId: string,
+): Promise<ActionResult<null, DishError>> {
   const { count: ordered, error: countError } = await supabase
     .from("order_items")
     .select("dish_id", { count: "exact", head: true })

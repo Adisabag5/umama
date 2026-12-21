@@ -23,13 +23,13 @@ export async function saveDish(
   _prev: DishFormResult,
   form: FormData,
 ): Promise<DishFormResult> {
+  const supabase = await requireAdmin();
   const id = dishIdSchema.safeParse(dishId);
   if (!id.success) return invalid(id.error, DISH_ERRORS, "bad_dish");
   const parsed = dishFormSchema.safeParse(dishFormFields(form));
   if (!parsed.success) return invalid(parsed.error, DISH_ERRORS, "save_failed");
-  await requireAdmin();
 
-  const result = await dishes.saveDish(id.data, parsed.data);
+  const result = await dishes.saveDish(supabase, id.data, parsed.data);
   if (!result.ok) return result;
 
   updateTag("menu");
@@ -40,11 +40,11 @@ export async function saveDish(
 
 // Deletes a dish for good (see server/admin/dishes.ts), then back to the list.
 export async function deleteDish(dishId: string): Promise<ActionResult<null, DishError>> {
+  const supabase = await requireAdmin();
   const id = existingDishIdSchema.safeParse(dishId);
   if (!id.success) return invalid(id.error, DISH_ERRORS, "bad_dish");
-  await requireAdmin();
 
-  const result = await dishes.deleteDish(id.data);
+  const result = await dishes.deleteDish(supabase, id.data);
   if (!result.ok) return result;
 
   updateTag("menu");

@@ -15,11 +15,11 @@ export async function setOrderStatus(
   orderId: string,
   status: OrderStatus,
 ): Promise<ActionResult<null, OrderStatusError>> {
+  const supabase = await requireAdmin();
   const parsed = orderStatusSchema.safeParse({ orderId, status });
   if (!parsed.success) return invalid(parsed.error, ORDER_STATUS_ERRORS, "bad_input");
-  await requireAdmin();
 
-  const result = await saveOrderStatus(parsed.data.orderId, parsed.data.status);
+  const result = await saveOrderStatus(supabase, parsed.data.orderId, parsed.data.status);
   if (!result.ok) return result;
 
   revalidatePath("/admin");

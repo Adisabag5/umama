@@ -19,11 +19,11 @@ export type MenuFormResult = ActionResult<null, MenuError> | null;
 
 // A new Friday menu, as a hidden draft; then its editor opens.
 export async function createMenu(_prev: MenuFormResult, form: FormData): Promise<MenuFormResult> {
+  const supabase = await requireAdmin();
   const parsed = newMenuSchema.safeParse(newMenuFields(form));
   if (!parsed.success) return invalid(parsed.error, MENU_ERRORS, "save_failed");
-  await requireAdmin();
 
-  const result = await menus.createMenu(parsed.data);
+  const result = await menus.createMenu(supabase, parsed.data);
   if (!result.ok) return result;
 
   revalidatePath("/admin", "layout");
@@ -36,13 +36,13 @@ export async function saveMenu(
   _prev: MenuFormResult,
   form: FormData,
 ): Promise<MenuFormResult> {
+  const supabase = await requireAdmin();
   const id = menuIdSchema.safeParse(menuId);
   if (!id.success) return invalid(id.error, MENU_ERRORS, "bad_menu");
   const parsed = menuFormSchema.safeParse(menuFormFields(form));
   if (!parsed.success) return invalid(parsed.error, MENU_ERRORS, "save_failed");
-  await requireAdmin();
 
-  const result = await menus.saveMenu(id.data, parsed.data);
+  const result = await menus.saveMenu(supabase, id.data, parsed.data);
   if (!result.ok) return result;
 
   updateTag("menu"); // the public page shows the change right away
@@ -52,11 +52,11 @@ export async function saveMenu(
 
 // Only a menu nobody ordered from can be deleted; then back to the list.
 export async function deleteMenu(menuId: string): Promise<ActionResult<null, MenuError>> {
+  const supabase = await requireAdmin();
   const id = menuIdSchema.safeParse(menuId);
   if (!id.success) return invalid(id.error, MENU_ERRORS, "bad_menu");
-  await requireAdmin();
 
-  const result = await menus.deleteMenu(id.data);
+  const result = await menus.deleteMenu(supabase, id.data);
   if (!result.ok) return result;
 
   updateTag("menu");

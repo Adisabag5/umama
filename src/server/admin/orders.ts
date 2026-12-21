@@ -3,7 +3,7 @@ import { fail, ok, type ActionResult } from "@/core/action-result";
 import type { AdminMenuChoice, AdminOrder } from "@/core/admin-views";
 import type { OrderStatus } from "@/core/db-types";
 import type { OrderStatusError } from "@/core/schemas/admin-order";
-import { requireAdmin } from "./session";
+import { requireAdmin, type AdminSupabase } from "./session";
 
 // Every menu, newest first, for the Friday picker on the orders page.
 export async function listMenuChoices(): Promise<AdminMenuChoice[]> {
@@ -29,10 +29,10 @@ export async function listOrders(menuId: string): Promise<AdminOrder[]> {
 }
 
 export async function setOrderStatus(
+  supabase: AdminSupabase,
   orderId: string,
   status: OrderStatus,
 ): Promise<ActionResult<null, OrderStatusError>> {
-  const supabase = await requireAdmin();
   const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
   if (error) {
     console.error("setOrderStatus:", error.message);
