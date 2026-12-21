@@ -37,18 +37,38 @@ describe("setOrderStatus", () => {
   });
 
   it("saves the status and refreshes the orders and the public menu", async () => {
-    const db = fakeDb(ADMIN);
+    const db = fakeDb({ ...ADMIN, tables: { orders: { update: { data: [{ id: ORDER }] } } } });
     expect(await setOrderStatus(ORDER, "cancelled")).toEqual({ ok: true, data: null });
     expect(db.writes()).toEqual([
       {
         table: "orders",
         operation: "update",
         values: { status: "cancelled" },
-        filters: [["eq", "id", ORDER]],
+        filters: [["eq", "id", ORDER], ["select", "id"], ["returns"]],
       },
     ]);
     expect(revalidatePath).toHaveBeenCalledWith("/admin");
     expect(updateTag).toHaveBeenCalledWith("menu");
+  });
+
+  it("refuses to restore a cancelled order whose portions were taken (U-01)", async () => {
+    // The database refuses it (supabase/migrations/0004); the order stays cancelled.
+    fakeDb({
+      ...ADMIN,
+      tables: { orders: { update: { error: { message: "sold_out", code: "P0001" } } } },
+    });
+    expect(await setOrderStatus(ORDER, "new")).toEqual({ ok: false, error: { code: "sold_out" } });
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("says so when no order was updated", async () => {
+    // e.g. the order id doesn't exist, or the access rules hid it.
+    fakeDb({ ...ADMIN, tables: { orders: { update: { data: [] } } } });
+    expect(await setOrderStatus(ORDER, "paid")).toEqual({
+      ok: false,
+      error: { code: "not_found" },
+    });
+    expect(updateTag).not.toHaveBeenCalled();
   });
 
   it("reports a failed save", async () => {

@@ -3,6 +3,7 @@ import { fail, ok, type ActionResult } from "@/core/action-result";
 import type { AdminMenuChoice, AdminOrder } from "@/core/admin-views";
 import type { OrderStatus } from "@/core/db-types";
 import type { OrderStatusError } from "@/core/schemas/admin-order";
+import { logFailure } from "@/server/log";
 import { requireAdmin, type AdminSupabase } from "./session";
 
 // Every menu, newest first, for the Friday picker on the orders page.
@@ -28,15 +29,24 @@ export async function listOrders(menuId: string): Promise<AdminOrder[]> {
   return data ?? [];
 }
 
+// Restoring a cancelled order is checked against the portion limits by the
+// database itself (supabase/migrations/0004), atomically with new orders.
 export async function setOrderStatus(
   supabase: AdminSupabase,
   orderId: string,
   status: OrderStatus,
 ): Promise<ActionResult<null, OrderStatusError>> {
-  const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
+  const { data, error } = await supabase
+    .from("orders")
+    .update({ status })
+    .eq("id", orderId)
+    .select("id")
+    .returns<{ id: string }[]>();
   if (error) {
-    console.error("setOrderStatus:", error.message);
+    if (error.message === "sold_out") return fail("sold_out");
+    logFailure("setOrderStatus", error);
     return fail("save_failed");
   }
+  if (data?.length !== 1) return fail("not_found");
   return ok(null);
 }

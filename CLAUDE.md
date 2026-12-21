@@ -130,6 +130,14 @@ After launch: client history, inventory, expenses and weekly profit.
   `adminSupabase()` (secret key, server only).
 - Orders are only ever saved through `place_order()` (it locks the menu, re-prices and
   checks limits); never insert into `orders` directly from app code.
+- Restoring a cancelled order is checked by the database (0004, a trigger on
+  `orders.status`): it takes the same menu lock as `place_order()` and refuses with
+  `sold_out` if the order's portions were taken meanwhile.
+- **Database tests** (`pnpm test:db`, needs Docker): `supabase/test-db/` builds a
+  throwaway local Postgres from `supabase-stubs.sql` (the few Supabase pieces the
+  migrations use) plus every migration, loads `fixture.sql`, and runs each test in
+  `tests/` (`.sql`: raise to fail; `.sh`: for races between two sessions). It never
+  touches Supabase. Add a test there for every rule the database enforces.
 - Admin access (0003): a signed-in user listed in `admins` may read and change every
   table through `serverSupabase()` (the user's own session; RLS checks `is_admin()`).
   Every admin page and admin read calls `requireAdmin()`. Every admin action calls it
@@ -169,5 +177,6 @@ pnpm dev        # dev server
 pnpm check      # lint + format:check + typecheck + test + build (run before "done")
 pnpm test       # Vitest (Supabase is faked; the network is blocked)
 pnpm format     # Prettier
+pnpm test:db    # database tests on a throwaway local Postgres (Docker)
 pnpm e2e        # Playwright — only against a test Supabase project (see Exceptions)
 ```

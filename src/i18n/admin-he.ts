@@ -1,6 +1,7 @@
 import type { DishCategory, MenuStatus, OrderStatus } from "@/core/db-types";
 import type { DishError } from "@/core/schemas/admin-dish";
 import type { MenuError } from "@/core/schemas/admin-menu";
+import type { OrderStatusError } from "@/core/schemas/admin-order";
 import type { SignInError } from "@/core/schemas/admin-auth";
 
 // Hebrew text for the admin page. The admin is Hebrew only and has no
@@ -56,9 +57,15 @@ export const menuErrorText: Record<MenuError, string> = {
   menu_has_orders: "יש הזמנות בתפריט הזה, אז אי אפשר למחוק אותו. אפשר לסגור אותו.",
 };
 
+export const orderStatusErrorText: Record<OrderStatusError, string> = {
+  bad_input: "לא נשמר, נסו שוב",
+  save_failed: "לא נשמר, נסו שוב",
+  sold_out: "המנות של ההזמנה הזאת כבר נמכרו להזמנות אחרות, אז אי אפשר להחזיר אותה.",
+  not_found: "ההזמנה לא נמצאה. רעננו את הדף.",
+};
+
 // Messages shown by admin widgets that save on their own.
 export const adminNoticeText = {
-  statusNotSaved: "לא נשמר, נסו שוב",
   photoUploadFailed: "ההעלאה לא הצליחה. נסו תמונה אחרת.",
 } as const;
 

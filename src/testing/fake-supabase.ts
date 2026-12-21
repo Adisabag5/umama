@@ -62,6 +62,9 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
           query.operation = operation;
           query.values = operation === "select" ? undefined : values;
           queries.push(query);
+        } else if (operation === "select") {
+          // .select() after a write: the columns the write returns.
+          query.filters.push(["select", values]);
         }
         return builder;
       };

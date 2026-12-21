@@ -2,7 +2,9 @@ import { z } from "zod";
 import { ORDER_STATUSES } from "../menu";
 import { adminId } from "./fields";
 
-export const ORDER_STATUS_ERRORS = ["bad_input", "save_failed"] as const;
+// sold_out: restoring a cancelled order whose portions were taken meanwhile
+// (supabase/migrations/0004). not_found: no order was updated.
+export const ORDER_STATUS_ERRORS = ["bad_input", "save_failed", "sold_out", "not_found"] as const;
 export type OrderStatusError = (typeof ORDER_STATUS_ERRORS)[number];
 
 export const orderStatusSchema = z.object({

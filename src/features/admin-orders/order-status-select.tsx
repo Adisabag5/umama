@@ -1,35 +1,39 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { ORDER_STATUSES } from "@/core/menu";
-import { adminNoticeText, orderStatusLabel } from "@/i18n/admin-he";
 import type { OrderStatus } from "@/core/db-types";
+import type { OrderStatusError } from "@/core/schemas/admin-order";
+import { orderStatusErrorText, orderStatusLabel } from "@/i18n/admin-he";
 import { setOrderStatus } from "./actions";
 
 export function OrderStatusSelect({ orderId, status }: { orderId: string; status: OrderStatus }) {
   const [value, setValue] = useState(status);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<OrderStatusError | null>(null);
   const [pending, startTransition] = useTransition();
+  const errorId = useId();
 
   function change(next: OrderStatus) {
     const before = value;
     setValue(next);
-    setFailed(false);
+    setError(null);
     startTransition(async () => {
       const r = await setOrderStatus(orderId, next);
       if (!r.ok) {
         setValue(before);
-        setFailed(true);
+        setError(r.error.code);
       }
     });
   }
 
   return (
-    <label className="flex items-center gap-2 text-sm">
+    <label className="flex flex-wrap items-center gap-2 text-sm">
       <span className="sr-only">סטטוס</span>
       <select
         value={value}
         disabled={pending}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         onChange={(e) => change(e.target.value as OrderStatus)}
         className="rounded-lg border border-line bg-surface px-2 py-1"
       >
@@ -39,8 +43,10 @@ export function OrderStatusSelect({ orderId, status }: { orderId: string; status
           </option>
         ))}
       </select>
-      {failed && (
-        <span className="text-xs text-accent-soft-ink">{adminNoticeText.statusNotSaved}</span>
+      {error && (
+        <span id={errorId} role="status" className="max-w-xs text-xs text-accent-soft-ink">
+          {orderStatusErrorText[error]}
+        </span>
       )}
     </label>
   );
