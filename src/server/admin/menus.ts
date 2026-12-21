@@ -5,6 +5,8 @@ import type { MenuItemRow, MenuRow } from "@/core/db-types";
 import { addDays, israelLocalToIso, israelToday } from "@/core/kitchen-time";
 import { DEFAULT_PICKUP_SLOTS } from "@/core/menu";
 import type { MenuError, MenuFormData, NewMenuData } from "@/core/schemas/admin-menu";
+import { logFailure } from "@/server/log";
+import { countOf, rowOrNull, rowsOf } from "@/server/supabase/read";
 import { requireAdmin, type AdminSupabase } from "./session";
 
 const MENUS_LISTED = 20;
@@ -12,19 +14,24 @@ const MENUS_LISTED = 20;
 // The latest menus, newest first, with how many dishes and orders each has.
 export async function listMenus(): Promise<AdminMenuListItem[]> {
   const supabase = await requireAdmin();
-  const { data } = await supabase
-    .from("menus")
-    .select("id, friday_date, order_deadline, status, menu_items(count), orders(count)")
-    .order("friday_date", { ascending: false })
-    .limit(MENUS_LISTED)
-    .returns<AdminMenuListItem[]>();
-  return data ?? [];
+  return rowsOf(
+    "listMenus",
+    await supabase
+      .from("menus")
+      .select("id, friday_date, order_deadline, status, menu_items(count), orders(count)")
+      .order("friday_date", { ascending: false })
+      .limit(MENUS_LISTED)
+      .returns<AdminMenuListItem[]>(),
+  );
 }
 
-// Everything the menu editor needs. Null when there is no such menu.
+// Everything the menu editor needs. Null when there is no such menu. If any
+// part fails to load it throws: an editor missing its dishes would delete
+// them on the next save (U-02).
 export async function getMenuForEditor(menuId: string): Promise<AdminMenuForEditor | null> {
   const supabase = await requireAdmin();
-  const [{ data: menu }, { data: items }, { data: dishes }, { count: orders }] = await Promise.all([
+  const op = "getMenuForEditor";
+  const [menuResult, itemsResult, dishesResult, ordersResult] = await Promise.all([
     supabase.from("menus").select("*").eq("id", menuId).maybeSingle<MenuRow>(),
     supabase.from("menu_items").select("*").eq("menu_id", menuId).returns<MenuItemRow[]>(),
     supabase
@@ -34,8 +41,12 @@ export async function getMenuForEditor(menuId: string): Promise<AdminMenuForEdit
       .returns<AdminEditorDishRow[]>(),
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("menu_id", menuId),
   ]);
+  const menu = rowOrNull(op, menuResult);
+  const items = rowsOf(op, itemsResult);
+  const dishes = rowsOf(op, dishesResult);
+  const orderCount = countOf(op, ordersResult);
   if (!menu) return null;
-  return { menu, items: items ?? [], dishes: dishes ?? [], orderCount: orders ?? 0 };
+  return { menu, items, dishes, orderCount };
 }
 
 // A new Friday menu, as a hidden draft. Orders close Wednesday 22:00 by
@@ -48,12 +59,18 @@ export async function createMenu(
   const friday = input.friday_date;
   if (friday < israelToday()) return fail("date_passed");
 
-  const { data: latest } = await supabase
+  const { data: latest, error: latestError } = await supabase
     .from("menus")
     .select("id, pickup_slots")
     .order("friday_date", { ascending: false })
     .limit(1)
     .maybeSingle<{ id: string; pickup_slots: string[] }>();
+  // Without the latest menu we'd silently use default pickup times and copy
+  // nothing (U-02): stop instead.
+  if (latestError) {
+    logFailure("createMenu.latest", latestError);
+    return fail("save_failed");
+  }
 
   const { data: menu, error } = await supabase
     .from("menus")
@@ -140,11 +157,16 @@ export async function deleteMenu(
   supabase: AdminSupabase,
   menuId: string,
 ): Promise<ActionResult<null, MenuError>> {
-  const { count } = await supabase
+  const { count, error: countError } = await supabase
     .from("orders")
     .select("id", { count: "exact", head: true })
     .eq("menu_id", menuId);
-  if (count) return fail("menu_has_orders");
+  // A failed count is not zero (U-02).
+  if (countError || typeof count !== "number") {
+    logFailure("deleteMenu.count", countError, countError ? undefined : "no_data");
+    return fail("delete_failed");
+  }
+  if (count > 0) return fail("menu_has_orders");
   const { error } = await supabase.from("menus").delete().eq("id", menuId);
   if (error) {
     console.error("deleteMenu:", error.message);

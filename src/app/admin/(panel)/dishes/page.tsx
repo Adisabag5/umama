@@ -3,7 +3,8 @@ import Link from "next/link";
 import { formatPrice } from "@/core/format";
 import { DISH_CATEGORIES } from "@/core/menu";
 import { card, primaryButton } from "@/components/ui/admin-classes";
-import { categoryLabel } from "@/i18n/admin-he";
+import { EmptyNote } from "@/components/empty-note";
+import { adminNoticeText, categoryLabel } from "@/i18n/admin-he";
 import { listDishes } from "@/server/admin/dishes";
 import { requireAdmin } from "@/server/admin/session";
 
@@ -19,6 +20,7 @@ export default async function DishesPage() {
           + מנה חדשה
         </Link>
       </div>
+      {dishes.length === 0 && <EmptyNote>{adminNoticeText.noDishes}</EmptyNote>}
       {DISH_CATEGORIES.map((category) => {
         const list = dishes.filter((d) => d.category === category);
         if (!list.length) return null;

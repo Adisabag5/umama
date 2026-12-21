@@ -4,27 +4,29 @@ import type { AdminDishListItem } from "@/core/admin-views";
 import type { DishRow } from "@/core/db-types";
 import type { DishError, DishFormData } from "@/core/schemas/admin-dish";
 import { dishPhotoPrefix } from "@/server/supabase/public";
+import { rowOrNull, rowsOf } from "@/server/supabase/read";
+import { logFailure } from "@/server/log";
 import { requireAdmin, type AdminSupabase } from "./session";
 
 export async function listDishes(): Promise<AdminDishListItem[]> {
   const supabase = await requireAdmin();
-  const { data } = await supabase
-    .from("dishes")
-    .select("id, category, name_he, note_he, price_agorot, photo_url, active, sort_order")
-    .order("sort_order")
-    .order("name_he")
-    .returns<AdminDishListItem[]>();
-  return data ?? [];
+  return rowsOf(
+    "listDishes",
+    await supabase
+      .from("dishes")
+      .select("id, category, name_he, note_he, price_agorot, photo_url, active, sort_order")
+      .order("sort_order")
+      .order("name_he")
+      .returns<AdminDishListItem[]>(),
+  );
 }
 
 export async function getDish(dishId: string): Promise<DishRow | null> {
   const supabase = await requireAdmin();
-  const { data } = await supabase
-    .from("dishes")
-    .select("*")
-    .eq("id", dishId)
-    .maybeSingle<DishRow>();
-  return data;
+  return rowOrNull(
+    "getDish",
+    await supabase.from("dishes").select("*").eq("id", dishId).maybeSingle<DishRow>(),
+  );
 }
 
 // Adds a dish (dishId null) or saves an existing one. Returns its id.
@@ -75,21 +77,33 @@ export async function deleteDish(
   supabase: AdminSupabase,
   dishId: string,
 ): Promise<ActionResult<null, DishError>> {
-  const { count: ordered, error: countError } = await supabase
-    .from("order_items")
-    .select("dish_id", { count: "exact", head: true })
-    .eq("dish_id", dishId);
-  if (countError) {
-    console.error("deleteDish:", countError.message);
+  // Both checks must succeed before anything is deleted: a failed count is
+  // not zero, and a failed photo lookup would leave the photo behind (U-02).
+  const [orderedResult, dishResult] = await Promise.all([
+    supabase
+      .from("order_items")
+      .select("dish_id", { count: "exact", head: true })
+      .eq("dish_id", dishId),
+    supabase
+      .from("dishes")
+      .select("photo_url")
+      .eq("id", dishId)
+      .maybeSingle<{ photo_url: string | null }>(),
+  ]);
+  if (orderedResult.error || typeof orderedResult.count !== "number") {
+    logFailure(
+      "deleteDish.ordered",
+      orderedResult.error,
+      orderedResult.error ? undefined : "no_data",
+    );
     return fail("delete_failed");
   }
-  if (ordered) return fail("dish_ordered");
-
-  const { data: dish } = await supabase
-    .from("dishes")
-    .select("photo_url")
-    .eq("id", dishId)
-    .maybeSingle<{ photo_url: string | null }>();
+  if (orderedResult.count > 0) return fail("dish_ordered");
+  if (dishResult.error) {
+    logFailure("deleteDish.photo", dishResult.error);
+    return fail("delete_failed");
+  }
+  const dish = dishResult.data;
 
   const { error: itemsError } = await supabase.from("menu_items").delete().eq("dish_id", dishId);
   const { error } = itemsError

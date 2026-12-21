@@ -153,6 +153,26 @@ describe("deleteDish", () => {
     expect(db.writes()).toEqual([]);
   });
 
+  it("deletes nothing when the 'was it ordered?' check fails (U-02)", async () => {
+    for (const answer of [{ error: { message: "boom" } }, { count: null }]) {
+      const db = fakeDb({ ...ADMIN, tables: { order_items: { select: answer } } });
+      expect(await deleteDish(DISH)).toEqual({ ok: false, error: { code: "delete_failed" } });
+      expect(db.writes()).toEqual([]);
+    }
+  });
+
+  it("deletes nothing when the dish's photo can't be read (U-02)", async () => {
+    const db = fakeDb({
+      ...ADMIN,
+      tables: {
+        order_items: { select: { count: 0 } },
+        dishes: { select: { error: { message: "boom" } } },
+      },
+    });
+    expect(await deleteDish(DISH)).toEqual({ ok: false, error: { code: "delete_failed" } });
+    expect(db.writes()).toEqual([]);
+  });
+
   it("can't delete a dish someone ordered", async () => {
     const db = fakeDb({ ...ADMIN, tables: { order_items: { select: { count: 3 } } } });
     expect(await deleteDish(DISH)).toEqual({ ok: false, error: { code: "dish_ordered" } });

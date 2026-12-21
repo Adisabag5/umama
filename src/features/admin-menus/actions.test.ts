@@ -42,6 +42,15 @@ describe("createMenu", () => {
     expect(db.queries).toEqual([]);
   });
 
+  it("creates nothing when the latest menu can't be read (U-02)", async () => {
+    const db = fakeDb({ ...ADMIN, tables: { menus: { select: { error: { message: "boom" } } } } });
+    expect(await createMenu(null, form({ friday_date: FAR_FRIDAY, copy: "on" }))).toEqual({
+      ok: false,
+      error: { code: "save_failed" },
+    });
+    expect(db.writes()).toEqual([]);
+  });
+
   it("refuses a Friday that has passed", async () => {
     const db = fakeDb(ADMIN);
     expect(await createMenu(null, form({ friday_date: "2020-01-03" }))).toEqual({
@@ -156,6 +165,14 @@ describe("saveMenu", () => {
 });
 
 describe("deleteMenu", () => {
+  it("deletes nothing when the order count fails or is missing (U-02)", async () => {
+    for (const answer of [{ error: { message: "boom" } }, { count: null }]) {
+      const db = fakeDb({ ...ADMIN, tables: { orders: { select: answer } } });
+      expect(await deleteMenu(MENU)).toEqual({ ok: false, error: { code: "delete_failed" } });
+      expect(db.writes()).toEqual([]);
+    }
+  });
+
   it("can't delete a menu with orders", async () => {
     const db = fakeDb({ ...ADMIN, tables: { orders: { select: { count: 2 } } } });
     expect(await deleteMenu(MENU)).toEqual({ ok: false, error: { code: "menu_has_orders" } });

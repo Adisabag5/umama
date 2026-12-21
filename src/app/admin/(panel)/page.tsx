@@ -4,7 +4,7 @@ import { israelToday } from "@/core/kitchen-time";
 import { pickOrdersMenu, summarizeOrders } from "@/core/order-summary";
 import { formatIsraeliMobile } from "@/core/phone";
 import { card } from "@/components/ui/admin-classes";
-import { EmptyNote } from "@/features/admin-orders/empty-note";
+import { EmptyNote } from "@/components/empty-note";
 import { OrderStatusSelect } from "@/features/admin-orders/order-status-select";
 import { Stat } from "@/features/admin-orders/stat";
 import { orderStatusLabel } from "@/i18n/admin-he";
