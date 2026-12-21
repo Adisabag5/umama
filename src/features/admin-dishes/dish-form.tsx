@@ -28,11 +28,21 @@ export function DishForm({
   );
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
+  // A photo still uploading: saving now would save the dish without it.
+  const [photoUploading, setPhotoUploading] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const f = useFormErrors(state, dishErrorText, formRef);
 
   return (
-    <form ref={formRef} action={action} className="flex flex-col gap-5">
+    <form
+      ref={formRef}
+      action={action}
+      onSubmit={(e) => {
+        // Enter in a field submits too; never while the photo uploads.
+        if (photoUploading) e.preventDefault();
+      }}
+      className="flex flex-col gap-5"
+    >
       <section className={`${card} grid gap-4 sm:grid-cols-2`}>
         <TextField
           label="שם בעברית"
@@ -129,12 +139,13 @@ export function DishForm({
           initial={dish?.photo_url ?? null}
           supabaseConfig={supabaseConfig}
           error={f.error("photo_url")}
+          onUploadingChange={setPhotoUploading}
         />
       </section>
 
       <div className="sticky bottom-0 -mx-4 flex items-center gap-3 border-t border-line bg-page/95 px-4 py-3 backdrop-blur">
-        <button type="submit" disabled={pending} className={primaryButton}>
-          {pending ? "שומר…" : dish ? "שמירה" : "הוספת המנה"}
+        <button type="submit" disabled={pending || photoUploading} className={primaryButton}>
+          {pending ? "שומר…" : photoUploading ? "מחכה לתמונה…" : dish ? "שמירה" : "הוספת המנה"}
         </button>
         {(f.general ?? f.hasFieldErrors) && (
           <p role="alert" className="text-sm text-accent-soft-ink">
@@ -150,7 +161,7 @@ export function DishForm({
         {dish && (
           <button
             type="button"
-            disabled={deleting || pending}
+            disabled={deleting || pending || photoUploading}
             onClick={() => {
               if (
                 !confirm(

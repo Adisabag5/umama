@@ -159,6 +159,11 @@ After launch: client history, inventory, expenses and weekly profit.
   1600px JPEG before upload. The server accepts a photo only if `dishPhotoName()`
   (`core/dish-photo.ts`) says it is one file at the top of this project's bucket, or —
   for an existing dish — it is the outside photo the stored dish already has (U-04).
+  Uploads (`browser/supabase/dish-photos.ts`) are numbered: a replaced, removed or
+  abandoned upload is ignored and its file deleted (best effort), and the dish can't be
+  saved while one runs (U-09). Files can still be left unused (a photo uploaded and the
+  form closed without saving, or a failed cleanup); they are public and harmless, and a
+  cleanup of files no dish points at can be done by hand in Supabase Storage.
 - **Admin forms** (U-08): actions return `fieldErrors` keyed by the form's input names
   (`invalid(..., inputName)`; nested menu dishes become `price_<id>` / `limit_<id>`) and
   the typed `values` (`formValues`, never passwords). Forms use `useFormErrors`
