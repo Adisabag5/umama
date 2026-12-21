@@ -55,12 +55,6 @@
     }
   },
   "whatsapp": {
-    "newOrder": "Hi Umama! New order #{number}",
-    "name": "Name",
-    "phone": "Phone",
-    "pickup": "Pickup",
-    "friday": "Friday",
-    "total": "Total",
-    "notes": "Notes"
+    "newOrder": "Hi Umama! New order #{number}"
   }
 }

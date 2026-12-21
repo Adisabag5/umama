@@ -11,37 +11,24 @@ const order: SavedOrder = {
     { name_he: "אורז", name_en: "Rice", quantity: 1, unit_price_agorot: 4500 },
   ],
 };
-const who = { name: "Dana", phone: "+972501234567", pickupSlot: "12:00–13:00", notes: "" };
 
+// Decided by Adi 2026-12-21 (U-11): only the order number and the dishes. The
+// link is a URL, so nothing personal goes in it; the rest is in the admin.
 describe("orderMessage", () => {
-  it("writes the order in Hebrew", () => {
-    expect(orderMessage("he", he.whatsapp, order, who, "2026-12-18")).toBe(
+  it("writes the order number and the dishes in Hebrew, and nothing else", () => {
+    expect(orderMessage("he", he.whatsapp, order)).toBe(
       [
         "שלום Umama! הזמנה חדשה #12",
         "",
-        "שם: Dana",
-        "טלפון: 050-123-4567",
-        "איסוף: שישי 18.12, 12:00–13:00",
-        "",
         "• 2 × עוף בתנור — 120\u00a0₪",
         "• 1 × אורז — 45\u00a0₪",
-        "",
-        "סה״כ: 165\u00a0₪",
       ].join("\n"),
     );
   });
 
-  it("writes the order in English, with notes", () => {
-    const text = orderMessage("en", en.whatsapp, order, { ...who, notes: "No nuts" }, "2026-12-18");
-    expect(text).toContain("Hi Umama! New order #12");
-    expect(text).toContain("Pickup: Friday 18 Dec, 12:00–13:00");
-    expect(text).toContain("• 2 × Roast chicken — ₪120");
-    expect(text.endsWith("Total: ₪165\n\nNotes: No nuts")).toBe(true);
-  });
-
-  it("leaves the date out when the menu's Friday is unknown", () => {
-    expect(orderMessage("en", en.whatsapp, order, who, null)).toContain(
-      "Pickup: Friday, 12:00–13:00",
+  it("writes the same in English", () => {
+    expect(orderMessage("en", en.whatsapp, order)).toBe(
+      ["Hi Umama! New order #12", "", "• 2 × Roast chicken — ₪120", "• 1 × Rice — ₪45"].join("\n"),
     );
   });
 });

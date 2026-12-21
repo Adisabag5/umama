@@ -1,6 +1,5 @@
-import { formatFriday, formatPrice } from "./format";
+import { formatPrice } from "./format";
 import type { Locale } from "./locale";
-import { formatIsraeliMobile } from "./phone";
 
 // An order as place_order() (supabase/migrations/0002) returns it.
 export type SavedOrder = {
@@ -17,46 +16,18 @@ export type SavedOrder = {
 // The message's words, from the dictionaries (`whatsapp` in he.json / en.json).
 export type WhatsAppTexts = {
   newOrder: string; // with {number}
-  name: string;
-  phone: string;
-  pickup: string;
-  friday: string;
-  total: string;
-  notes: string;
 };
 
-export type OrderContact = {
-  name: string;
-  phone: string; // +972501234567
-  pickupSlot: string;
-  notes: string;
-};
-
-// The text that arrives in Adi's WhatsApp, in the client's language.
-export function orderMessage(
-  lang: Locale,
-  t: WhatsAppTexts,
-  order: SavedOrder,
-  who: OrderContact,
-  friday: string | null,
-): string {
-  const day = friday ? ` ${formatFriday(friday, lang)}` : "";
+// The text that arrives in Adi's WhatsApp, in the client's language: the order
+// number and the dishes only. It travels in a URL (browser history, link
+// previews), so no name, phone, notes or pickup time: those are in the admin,
+// under this number (U-11, decided by Adi 2026-12-21).
+export function orderMessage(lang: Locale, t: WhatsAppTexts, order: SavedOrder): string {
   const lines = order.items.map(
     (i) =>
       `• ${i.quantity} × ${lang === "he" ? i.name_he : i.name_en} — ${formatPrice(i.quantity * i.unit_price_agorot, lang)}`,
   );
-  return [
-    t.newOrder.replace("{number}", String(order.number)),
-    "",
-    `${t.name}: ${who.name}`,
-    `${t.phone}: ${formatIsraeliMobile(who.phone)}`,
-    `${t.pickup}: ${t.friday}${day}, ${who.pickupSlot}`,
-    "",
-    ...lines,
-    "",
-    `${t.total}: ${formatPrice(order.total_agorot, lang)}`,
-    ...(who.notes ? ["", `${t.notes}: ${who.notes}`] : []),
-  ].join("\n");
+  return [t.newOrder.replace("{number}", String(order.number)), "", ...lines].join("\n");
 }
 
 // A wa.me link that opens WhatsApp to Adi's number with the message typed.

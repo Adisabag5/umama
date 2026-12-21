@@ -86,7 +86,6 @@ describe("placeOrder", () => {
     expect(url).toMatch(/^https:\/\/wa\.me\/972500000000\?text=/);
     const text = decodeURIComponent(url.split("text=")[1] ?? "");
     expect(text).toContain("New order #7");
-    expect(text).toContain("Pickup: Friday 18 Dec, 12:00–13:00");
     expect(revalidateTag).toHaveBeenCalledWith("menu", "max");
   });
 
@@ -99,9 +98,17 @@ describe("placeOrder", () => {
     const url = result.ok ? (result.data.whatsappUrl ?? "") : "";
     const text = decodeURIComponent(url.split("text=")[1] ?? "");
     expect(text).toContain("הזמנה חדשה #7");
-    expect(text).toContain("איסוף: שישי 18.12, 12:00–13:00");
     expect(text).toContain("• 2 × עוף — 90\u00a0₪");
-    expect(text).toContain("סה״כ: 90\u00a0₪");
+  });
+
+  it("puts nothing personal in the WhatsApp link (U-11)", async () => {
+    fakeDb({ rpc: { place_order: { data: saved } } });
+    const result = await placeOrder(null, orderForm({ ...order, notes: "no nuts" }));
+    const url = decodeURIComponent(result.ok ? (result.data.whatsappUrl ?? "") : "");
+    expect(url).toContain("#7");
+    for (const personal of ["Dana", "050-123-4567", "501234567", "no nuts", "12:00–13:00"]) {
+      expect(url).not.toContain(personal);
+    }
   });
 
   it.each([

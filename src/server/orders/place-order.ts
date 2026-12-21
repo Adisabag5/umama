@@ -60,21 +60,6 @@ export async function placeOrder(
   return ok({
     number: order.number,
     totalAgorot: order.total_agorot,
-    whatsappUrl: whatsappLink(
-      env.NEXT_PUBLIC_WHATSAPP_NUMBER,
-      orderMessage(lang, texts, order, { name, phone, pickupSlot, notes }, await fridayOf(menuId)),
-    ),
+    whatsappUrl: whatsappLink(env.NEXT_PUBLIC_WHATSAPP_NUMBER, orderMessage(lang, texts, order)),
   });
-}
-
-async function fridayOf(menuId: string): Promise<string | null> {
-  // The order is already saved: if this read fails, the message just leaves
-  // out the date.
-  const { data, error } = await adminSupabase()
-    .from("menus")
-    .select("friday_date")
-    .eq("id", menuId)
-    .maybeSingle<{ friday_date: string }>();
-  if (error) logFailure("placeOrder.friday", error);
-  return data?.friday_date ?? null;
 }

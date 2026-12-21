@@ -73,6 +73,8 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   Text: `src/i18n/dictionaries/{he,en}.json`.
 - **Ordering:** pickup only. An order is saved in Supabase, then WhatsApp opens to Adi's
   number with the order pre-typed (a `wa.me` link — no WhatsApp Business API in v1).
+  The message holds only the order number and the dishes, because it travels in a URL;
+  name, phone, notes and pickup time are read in the admin (decided 2026-12-21).
 - **Prices:** `place_order()` in the database prices every order; the browser sends only
   dish ids and quantities. A price is copied onto the order item when the order is placed.
 
