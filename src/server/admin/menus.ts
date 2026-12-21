@@ -1,7 +1,13 @@
 import "server-only";
 import { fail, ok, type ActionResult } from "@/core/action-result";
-import type { AdminEditorDishRow, AdminMenuForEditor, AdminMenuListItem } from "@/core/admin-views";
-import type { MenuItemRow, MenuRow } from "@/core/db-types";
+import type {
+  AdminEditorDishRow,
+  AdminEditorItem,
+  AdminEditorMenu,
+  AdminMenuForEditor,
+  AdminMenuListItem,
+} from "@/core/admin-views";
+import type { MenuItemRow } from "@/core/db-types";
 import { addDays, israelLocalToIso, israelToday } from "@/core/kitchen-time";
 import { DEFAULT_PICKUP_SLOTS } from "@/core/menu";
 import type { MenuError, MenuFormData, NewMenuData } from "@/core/schemas/admin-menu";
@@ -32,8 +38,16 @@ export async function getMenuForEditor(menuId: string): Promise<AdminMenuForEdit
   const supabase = await requireAdmin();
   const op = "getMenuForEditor";
   const [menuResult, itemsResult, dishesResult, ordersResult] = await Promise.all([
-    supabase.from("menus").select("*").eq("id", menuId).maybeSingle<MenuRow>(),
-    supabase.from("menu_items").select("*").eq("menu_id", menuId).returns<MenuItemRow[]>(),
+    supabase
+      .from("menus")
+      .select("id, friday_date, order_deadline, pickup_slots, status")
+      .eq("id", menuId)
+      .maybeSingle<AdminEditorMenu>(),
+    supabase
+      .from("menu_items")
+      .select("dish_id, price_agorot, portion_limit, sort_order")
+      .eq("menu_id", menuId)
+      .returns<AdminEditorItem[]>(),
     supabase
       .from("dishes")
       .select("id, category, name_he, price_agorot, active, sort_order")
@@ -87,7 +101,7 @@ export async function createMenu(
       .select("dish_id, price_agorot, portion_limit, sort_order, dishes!inner(active)")
       .eq("menu_id", latest.id)
       .eq("dishes.active", true)
-      .returns<(MenuItemRow & { dishes: unknown })[]>();
+      .returns<(AdminEditorItem & { dishes: unknown })[]>();
     if (itemsError || !items) {
       logFailure("createMenu.copySource", itemsError, itemsError ? undefined : "no_data");
       return fail("save_failed");

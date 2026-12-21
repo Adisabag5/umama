@@ -27,7 +27,10 @@ export async function listOrders(menuId: string): Promise<AdminOrder[]> {
     "listOrders",
     await supabase
       .from("orders")
-      .select("*, clients(name, phone, notes), order_items(dish_id, dish_name_he, quantity)")
+      .select(
+        "id, number, pickup_slot, client_notes, status, total_agorot, " +
+          "clients(name, phone, notes), order_items(dish_id, dish_name_he, quantity)",
+      )
       .eq("menu_id", menuId)
       .order("number", { ascending: true })
       .returns<AdminOrder[]>(),

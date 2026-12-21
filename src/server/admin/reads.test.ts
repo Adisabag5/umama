@@ -105,3 +105,22 @@ describe("admin lists", () => {
     expect(await listMenus()).toEqual([]);
   });
 });
+
+describe("columns (U-14)", () => {
+  it('every admin read names its columns — no select("*")', async () => {
+    const fake = db({ ...editorOk, orders: { select: { data: [], count: 0 } } });
+    await Promise.all([
+      getMenuForEditor(MENU),
+      listMenus(),
+      listMenuChoices(),
+      listOrders(MENU),
+      listDishes(),
+      getDish(MENU),
+    ]);
+    expect(fake.columnsRead.length).toBeGreaterThanOrEqual(9);
+    for (const { columns } of fake.columnsRead) {
+      expect(columns).toEqual(expect.any(String));
+      expect(String(columns)).not.toMatch(/(^|[\s,(])\*/);
+    }
+  });
+});

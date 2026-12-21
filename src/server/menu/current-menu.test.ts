@@ -78,6 +78,19 @@ describe("getCurrentMenu", () => {
     expect(current?.dishes[0]?.name).toEqual({ he: "beef-he", en: "beef-en" });
   });
 
+  it("reads only the columns the page shows (U-14)", async () => {
+    const db = fakeDb({
+      tables: { menus: { select: { data: menu } }, menu_items: { select: { data: items } } },
+    });
+    await getCurrentMenu();
+    for (const { columns } of db.columnsRead) {
+      expect(String(columns)).not.toMatch(/(^|[\s,(])\*/);
+    }
+    expect(db.columnsRead.find((r) => r.table === "menu_items")?.columns).not.toMatch(
+      /active|created_at/,
+    );
+  });
+
   it("is closed for orders after the deadline, or when Adi closed it", async () => {
     vi.setSystemTime(new Date("2026-12-16T20:00:00Z"));
     fakeDb({

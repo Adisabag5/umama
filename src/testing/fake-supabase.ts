@@ -45,6 +45,8 @@ const FILTERS = [
 
 export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
   const queries: Query[] = [];
+  // The column list of every read, by table (U-14: never "*").
+  const columnsRead: { table: string; columns: unknown }[] = [];
   const rpcCalls: { name: string; args: unknown }[] = [];
   const removedPhotos: string[][] = [];
 
@@ -61,6 +63,7 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
           started = true;
           query.operation = operation;
           query.values = operation === "select" ? undefined : values;
+          if (operation === "select") columnsRead.push({ table, columns: values });
           queries.push(query);
         } else if (operation === "select") {
           // .select() after a write: the columns the write returns.
@@ -121,6 +124,7 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
     client,
     auth,
     queries,
+    columnsRead,
     rpcCalls,
     removedPhotos,
     // Everything that would have changed stored data.

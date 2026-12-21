@@ -17,7 +17,13 @@ export type AdminMenuListItem = Pick<
 
 export type AdminMenuChoice = Pick<MenuRow, "id" | "friday_date" | "status">;
 
-export type AdminOrder = OrderRow & {
+// Views of the tables for the admin pages: only the columns a page uses, each
+// read with that column list, never select("*") (U-14).
+
+export type AdminOrder = Pick<
+  OrderRow,
+  "id" | "number" | "pickup_slot" | "client_notes" | "status" | "total_agorot"
+> & {
   clients: Pick<ClientRow, "name" | "phone" | "notes">;
   order_items: Pick<OrderItemRow, "dish_id" | "dish_name_he" | "quantity">[];
 };
@@ -27,9 +33,21 @@ export type AdminEditorDishRow = Pick<
   "id" | "category" | "name_he" | "price_agorot" | "active" | "sort_order"
 >;
 
+// The dish form: every field it edits, not created_at.
+export type AdminDishForEdit = Omit<DishRow, "created_at">;
+
+export type AdminEditorMenu = Pick<
+  MenuRow,
+  "id" | "friday_date" | "order_deadline" | "pickup_slots" | "status"
+>;
+export type AdminEditorItem = Pick<
+  MenuItemRow,
+  "dish_id" | "price_agorot" | "portion_limit" | "sort_order"
+>;
+
 export type AdminMenuForEditor = {
-  menu: MenuRow;
-  items: MenuItemRow[];
+  menu: AdminEditorMenu;
+  items: AdminEditorItem[];
   dishes: AdminEditorDishRow[];
   orderCount: number;
 };

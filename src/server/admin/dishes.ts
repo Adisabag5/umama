@@ -1,7 +1,6 @@
 import "server-only";
 import { fail, ok, type ActionResult } from "@/core/action-result";
-import type { AdminDishListItem } from "@/core/admin-views";
-import type { DishRow } from "@/core/db-types";
+import type { AdminDishForEdit, AdminDishListItem } from "@/core/admin-views";
 import type { DishError, DishFormData } from "@/core/schemas/admin-dish";
 import { ownDishPhotoName } from "@/server/supabase/public";
 import { rowOrNull, rowsOf } from "@/server/supabase/read";
@@ -21,11 +20,18 @@ export async function listDishes(): Promise<AdminDishListItem[]> {
   );
 }
 
-export async function getDish(dishId: string): Promise<DishRow | null> {
+export async function getDish(dishId: string): Promise<AdminDishForEdit | null> {
   const supabase = await requireAdmin();
   return rowOrNull(
     "getDish",
-    await supabase.from("dishes").select("*").eq("id", dishId).maybeSingle<DishRow>(),
+    await supabase
+      .from("dishes")
+      .select(
+        "id, category, name_he, name_en, note_he, note_en, description_he, description_en, " +
+          "price_agorot, photo_url, active, sort_order",
+      )
+      .eq("id", dishId)
+      .maybeSingle<AdminDishForEdit>(),
   );
 }
 

@@ -8,8 +8,12 @@ import { publicSupabase } from "@/server/supabase/public";
 import { rowOrNull, rowsOf } from "@/server/supabase/read";
 import type { RpcResult } from "@/server/supabase/server";
 
+// Only the columns the public page shows (U-14).
+const DISH_COLUMNS =
+  "id, category, name_he, name_en, note_he, note_en, description_he, description_en, " +
+  "price_agorot, photo_url, sort_order";
 type ItemWithDish = Pick<MenuItemRow, "price_agorot" | "sort_order"> & {
-  dishes: DishRow;
+  dishes: Omit<DishRow, "active" | "created_at">;
 };
 
 // The menu clients see: the nearest published (open or closed) menu whose
@@ -46,7 +50,7 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
     "getCurrentMenu.items",
     await supabase
       .from("menu_items")
-      .select("price_agorot, sort_order, dishes!inner(*)")
+      .select(`price_agorot, sort_order, dishes!inner(${DISH_COLUMNS})`)
       .eq("menu_id", menu.id)
       .returns<ItemWithDish[]>(),
   );

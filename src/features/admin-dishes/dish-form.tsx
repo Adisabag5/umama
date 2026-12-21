@@ -4,7 +4,7 @@ import { useActionState, useRef, useState, useTransition } from "react";
 import { FieldError } from "@/components/ui/field-error";
 import { useFormErrors } from "@/components/ui/use-form-errors";
 import { adminNoticeText, categoryLabel, dishErrorText } from "@/i18n/admin-he";
-import type { DishRow } from "@/core/db-types";
+import type { AdminDishForEdit } from "@/core/admin-views";
 import { DISH_CATEGORIES } from "@/core/menu";
 import type { PublicSupabaseConfig } from "@/core/public-config";
 import { card, inputClass, primaryButton, secondaryButton } from "@/components/ui/admin-classes";
@@ -18,7 +18,7 @@ export function DishForm({
   justCreated,
   supabaseConfig,
 }: {
-  dish: DishRow | null;
+  dish: AdminDishForEdit | null;
   justCreated?: boolean;
   supabaseConfig: PublicSupabaseConfig;
 }) {

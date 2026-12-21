@@ -1,5 +1,5 @@
-import type { AdminEditorDishRow } from "./admin-views";
-import type { DishCategory, MenuItemRow } from "./db-types";
+import type { AdminEditorDishRow, AdminEditorItem } from "./admin-views";
+import type { DishCategory } from "./db-types";
 import { agorotToShekels } from "./form-values";
 import { DISH_CATEGORIES } from "./menu";
 
@@ -20,7 +20,7 @@ export type EditorDish = {
 // Dishes on this menu first, in menu order; hidden dishes only if already on it.
 export function editorDishes(
   dishes: readonly AdminEditorDishRow[],
-  items: readonly MenuItemRow[],
+  items: readonly AdminEditorItem[],
   groupLabel: (category: DishCategory) => string,
 ): EditorDish[] {
   const onMenu = new Map(items.map((i) => [i.dish_id, i]));
