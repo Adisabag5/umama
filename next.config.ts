@@ -12,6 +12,8 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // React Compiler (SU-4): memoizes components automatically.
+  reactCompiler: true,
   partialPrefetching: true,
   images: {
     // Temporary stock photos for the design mockup (Wikimedia Commons).
