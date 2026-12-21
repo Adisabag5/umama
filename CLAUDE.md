@@ -16,7 +16,9 @@ nothing itself; not: webhooks, client_sync)
 
 ## Choices
 
-- Import-boundary lint: eslint-plugin-boundaries (`eslint.config.mjs`)
+- Import-boundary lint: eslint-plugin-boundaries (`eslint.config.mjs`), plus `import/no-cycle`,
+  no `../` imports (`@/` across folders), and no Node modules in `core/`; all source
+  extensions. `src/testing/lint-rules.test.ts` proves each forbidden import fails (U-16)
 - Headless UI: (not chosen yet)
 - Sign-in: Supabase Auth (email + password, `@supabase/ssr`)
 

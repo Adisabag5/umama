@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { shekelsToAgorot } from "../form-values";
-import { DISH_CATEGORIES } from "../menu";
+import { shekelsToAgorot } from "@/core/form-values";
+import { DISH_CATEGORIES } from "@/core/menu";
 import { adminId, formText } from "./fields";
 
 export const DISH_ERRORS = [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { invalid } from "../action-result";
+import { invalid } from "@/core/action-result";
 import { PLACE_ORDER_ERRORS, placeOrderSchema } from "./place-order";
 
 const MENU = "8f9c2a3e-1b2c-4d5e-8f90-123456789abc";

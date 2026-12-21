@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { invalid } from "../action-result";
+import { invalid } from "@/core/action-result";
 import { DISH_ERRORS, dishFormFields, dishFormSchema } from "./admin-dish";
 
 function form(fields: Record<string, string>) {

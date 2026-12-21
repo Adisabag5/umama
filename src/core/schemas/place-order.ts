@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { DEFAULT_LOCALE, hasLocale, type Locale } from "../locale";
-import { MAX_PORTIONS_PER_DISH } from "../menu";
-import { normalizeIsraeliMobile } from "../phone";
+import { DEFAULT_LOCALE, hasLocale, type Locale } from "@/core/locale";
+import { MAX_PORTIONS_PER_DISH } from "@/core/menu";
+import { normalizeIsraeliMobile } from "@/core/phone";
 import { UUID } from "./fields";
 
 export const PLACE_ORDER_ERRORS = [

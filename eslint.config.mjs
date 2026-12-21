@@ -23,6 +23,33 @@ const ELEMENTS = [
   { type: "testing", pattern: "src/testing", partialMatch: false },
 ];
 const to = (...types) => ({ to: { element: { type: types } } });
+// Every source extension, so no file slips past a rule by its extension (U-16).
+const SRC = "src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}";
+const TESTS = "src/**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}";
+// Node's own modules: core/ does no I/O (U-16).
+const NODE_BUILTINS = [
+  "node:*",
+  "fs",
+  "fs/*",
+  "path",
+  "os",
+  "child_process",
+  "http",
+  "https",
+  "net",
+  "dns",
+  "crypto",
+  "stream",
+  "worker_threads",
+  "process",
+];
+// "../x" climbs into another folder: write "@/…" instead. Every block that
+// sets no-restricted-imports repeats it, because a later block's patterns
+// replace an earlier block's.
+const RELATIVE_PARENT = {
+  group: ["../*", "../**"],
+  message: 'Across folders import with "@/…"; "./" only within a folder (U-16).',
+};
 const PROCESS_ENV = {
   object: "process",
   property: "env",
@@ -49,16 +76,26 @@ export default defineConfig([
   // Accessibility: the full recommended set, not only Next's few rules.
   { files: ["**/*.{jsx,tsx}"], rules: jsxA11y.flatConfigs.recommended.rules },
 
+  // Imports across folders use "@/…"; "./" only within a folder (U-16). No
+  // import cycles.
+  {
+    files: [SRC],
+    rules: {
+      "import/no-cycle": "error",
+      "no-restricted-imports": ["error", { patterns: [RELATIVE_PARENT] }],
+    },
+  },
+
   // Import boundaries (§3 table, ST-1 … ST-4).
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: [SRC],
     plugins: { boundaries },
     settings: {
       "boundaries/elements": ELEMENTS,
       "boundaries/files": [
         { pattern: "src/features/*/actions.ts", category: "server-actions" },
         { pattern: "src/{proxy,instrumentation}.ts", category: "entry" },
-        { pattern: "**/*.test.{ts,tsx}", category: "test" },
+        { pattern: "**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", category: "test" },
       ],
     },
     rules: {
@@ -111,18 +148,14 @@ export default defineConfig([
 
   // Each outside system is imported by one folder (ST-2).
   {
-    files: ["src/**/*.{ts,tsx}"],
-    ignores: [
-      "src/server/supabase/**",
-      "src/browser/supabase/**",
-      "src/**/*.test.{ts,tsx}",
-      "src/testing/**",
-    ],
+    files: [SRC],
+    ignores: ["src/server/supabase/**", "src/browser/supabase/**", TESTS, "src/testing/**"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
+            RELATIVE_PARENT,
             {
               group: ["@supabase/*"],
               message: "Supabase is used only in server/supabase and browser/supabase (ST-2).",
@@ -134,13 +167,14 @@ export default defineConfig([
   },
   // core/ is pure TypeScript: no React, Next, I/O or browser globals.
   {
-    files: ["src/core/**/*.ts"],
-    ignores: ["src/core/**/*.test.ts"],
+    files: ["src/core/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
+    ignores: [TESTS],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
+            RELATIVE_PARENT,
             {
               group: [
                 "react",
@@ -153,14 +187,23 @@ export default defineConfig([
               ],
               message: "core/ is pure TypeScript: no React, Next or I/O.",
             },
+            { group: NODE_BUILTINS, message: "core/ does no I/O: no Node modules (U-16)." },
           ],
         },
       ],
-      "no-restricted-globals": ["error", "window", "document", "fetch", "localStorage"],
+      "no-restricted-globals": [
+        "error",
+        "window",
+        "document",
+        "fetch",
+        "localStorage",
+        "process",
+        "require",
+      ],
     },
   },
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: [SRC],
     ignores: ["src/server/env.ts"],
     rules: { "no-restricted-properties": ["error", PROCESS_ENV] },
   },

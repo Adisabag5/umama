@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { positiveInt, shekelsToAgorot } from "../form-values";
-import { isFriday, israelLocalToIso } from "../kitchen-time";
-import { MENU_STATUSES } from "../menu";
+import { positiveInt, shekelsToAgorot } from "@/core/form-values";
+import { isFriday, israelLocalToIso } from "@/core/kitchen-time";
+import { MENU_STATUSES } from "@/core/menu";
 import { adminId, formText } from "./fields";
 
 export const MENU_ERRORS = [

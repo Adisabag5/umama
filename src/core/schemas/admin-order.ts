@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ORDER_STATUSES } from "../menu";
+import { ORDER_STATUSES } from "@/core/menu";
 import { adminId } from "./fields";
 
 // sold_out: restoring a cancelled order whose portions were taken meanwhile
