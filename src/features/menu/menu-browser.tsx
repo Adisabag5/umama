@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { DishCategory as Category } from "@/core/db-types";
 import { formatPrice } from "@/core/format";
-import { MAX_PORTIONS_PER_DISH } from "@/core/menu";
+import { DISH_CATEGORIES, MAX_PORTIONS_PER_DISH } from "@/core/menu";
 import { OrderSheet, type CartLine } from "./order-sheet";
 
 // One dish, already in the page's language.
@@ -44,7 +44,10 @@ export function MenuBrowser({
   t,
   ordersOpen,
 }: Props) {
-  const [selected, setSelected] = useState<Category>(categories[0].id);
+  const [selected, setSelected] = useState<Category>(
+    // The page shows the menu only when at least one group has dishes.
+    categories[0]?.id ?? DISH_CATEGORIES[0],
+  );
   const [cart, setCart] = useState<Record<string, number>>({});
   const [sheetOpen, setSheetOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -55,7 +58,7 @@ export function MenuBrowser({
     .map((d) => ({
       dishId: d.id,
       name: d.name,
-      quantity: cart[d.id],
+      quantity: cart[d.id] ?? 0,
       priceAgorot: d.priceAgorot,
     }));
   const count = lines.reduce((n, l) => n + l.quantity, 0);

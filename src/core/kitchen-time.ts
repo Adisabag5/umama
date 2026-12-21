@@ -6,7 +6,8 @@ import { KITCHEN_TIME_ZONE } from "./format";
 export function israelLocalToIso(local: string): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local);
   if (!m) return null;
-  const [y, mo, d, h, mi] = m.slice(1).map(Number);
+  // The regex matched, so all five parts are there; the defaults never apply.
+  const [y = 0, mo = 1, d = 1, h = 0, mi = 0] = m.slice(1).map(Number);
   const asUtc = Date.UTC(y, mo - 1, d, h, mi);
   // Israel's offset at that moment (+2 in winter, +3 in summer).
   const offset = israelOffsetMinutes(new Date(asUtc));
