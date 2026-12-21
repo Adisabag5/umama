@@ -1,0 +1,165 @@
+import { updateTag } from "next/cache";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeDb } from "@/testing/fake-db";
+import { ADMIN, NOT_ADMIN, SIGNED_OUT } from "@/testing/fake-supabase";
+import { RedirectError } from "@/testing/next-mocks";
+import { deleteDish, saveDish } from "./actions";
+
+vi.mock("@/server/supabase/server", () =>
+  import("@/testing/fake-db").then((m) => m.serverModule()),
+);
+vi.mock("next/cache", () => import("@/testing/next-mocks").then((m) => m.nextCache()));
+vi.mock("next/navigation", () => import("@/testing/next-mocks").then((m) => m.nextNavigation()));
+
+const DISH = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+const OWN_PHOTO =
+  "https://test-project.supabase.invalid/storage/v1/object/public/dish-photos/a.jpg";
+
+function dishForm(change: Record<string, string> = {}) {
+  const fields = {
+    category: "mains",
+    name_he: "עוף",
+    name_en: "Chicken",
+    price: "45",
+    sort_order: "0",
+    photo_url: "",
+    photo_url_before: "",
+    active: "on",
+    ...change,
+  };
+  const f = new FormData();
+  for (const [k, v] of Object.entries(fields)) f.set(k, v);
+  return f;
+}
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("saveDish", () => {
+  it("sends a signed-out visitor to sign in and saves nothing", async () => {
+    const db = fakeDb(SIGNED_OUT);
+    await expect(saveDish(DISH, null, dishForm())).rejects.toEqual(
+      new RedirectError("/admin/login"),
+    );
+    expect(db.writes()).toEqual([]);
+  });
+
+  it("signs out a user who isn't an admin and saves nothing", async () => {
+    const db = fakeDb(NOT_ADMIN);
+    await expect(saveDish(DISH, null, dishForm())).rejects.toEqual(
+      new RedirectError("/admin/login?error=not_admin"),
+    );
+    expect(db.auth.signOut).toHaveBeenCalled();
+    expect(db.writes()).toEqual([]);
+  });
+
+  it("returns the first problem with the form, before touching the database", async () => {
+    const db = fakeDb(ADMIN);
+    const result = await saveDish(DISH, null, dishForm({ price: "free" }));
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_price" } });
+    expect(result?.ok === false && result.error.fieldErrors).toEqual({
+      price_agorot: ["bad_price"],
+    });
+    expect(db.auth.getUser).not.toHaveBeenCalled();
+    expect(db.queries).toEqual([]);
+  });
+
+  it("saves an existing dish and refreshes the public menu", async () => {
+    const db = fakeDb({ ...ADMIN, tables: { dishes: { update: { data: { id: DISH } } } } });
+    const result = await saveDish(DISH, null, dishForm({ photo_url: OWN_PHOTO }));
+    expect(result).toEqual({ ok: true, data: null });
+    expect(db.writes()).toMatchObject([
+      {
+        table: "dishes",
+        operation: "update",
+        values: { name_he: "עוף", price_agorot: 4500, photo_url: OWN_PHOTO, active: true },
+      },
+    ]);
+    expect(db.writes()[0]?.filters).toContainEqual(["eq", "id", DISH]);
+    expect(updateTag).toHaveBeenCalledWith("menu");
+  });
+
+  it("adds a new dish, then opens it", async () => {
+    const db = fakeDb({ ...ADMIN, tables: { dishes: { insert: { data: { id: DISH } } } } });
+    await expect(saveDish(null, null, dishForm())).rejects.toEqual(
+      new RedirectError(`/admin/dishes/${DISH}?new=1`),
+    );
+    expect(db.writes().map((w) => [w.table, w.operation])).toEqual([["dishes", "insert"]]);
+  });
+
+  it("refuses a photo from anywhere but Umama's storage", async () => {
+    const db = fakeDb(ADMIN);
+    const result = await saveDish(
+      DISH,
+      null,
+      dishForm({ photo_url: "https://evil.example/x.jpg" }),
+    );
+    expect(result).toEqual({ ok: false, error: { code: "bad_photo" } });
+    expect(db.writes()).toEqual([]);
+  });
+
+  it("keeps an old photo that was already saved", async () => {
+    const old = "https://upload.wikimedia.org/wikipedia/commons/x.jpg";
+    fakeDb({ ...ADMIN, tables: { dishes: { update: { data: { id: DISH } } } } });
+    const result = await saveDish(DISH, null, dishForm({ photo_url: old, photo_url_before: old }));
+    expect(result).toEqual({ ok: true, data: null });
+  });
+
+  it("reports a failed save without refreshing anything", async () => {
+    fakeDb({ ...ADMIN, tables: { dishes: { update: { error: { message: "boom" } } } } });
+    expect(await saveDish(DISH, null, dishForm())).toEqual({
+      ok: false,
+      error: { code: "save_failed" },
+    });
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed dish id", async () => {
+    const db = fakeDb(ADMIN);
+    expect(await saveDish("1 or 1=1", null, dishForm())).toMatchObject({
+      ok: false,
+      error: { code: "bad_dish" },
+    });
+    expect(db.queries).toEqual([]);
+  });
+});
+
+describe("deleteDish", () => {
+  it("sends a signed-out visitor to sign in and deletes nothing", async () => {
+    const db = fakeDb(SIGNED_OUT);
+    await expect(deleteDish(DISH)).rejects.toBeInstanceOf(RedirectError);
+    expect(db.writes()).toEqual([]);
+  });
+
+  it("refuses a user who isn't an admin", async () => {
+    const db = fakeDb(NOT_ADMIN);
+    await expect(deleteDish(DISH)).rejects.toEqual(
+      new RedirectError("/admin/login?error=not_admin"),
+    );
+    expect(db.writes()).toEqual([]);
+  });
+
+  it("can't delete a dish someone ordered", async () => {
+    const db = fakeDb({ ...ADMIN, tables: { order_items: { select: { count: 3 } } } });
+    expect(await deleteDish(DISH)).toEqual({ ok: false, error: { code: "dish_ordered" } });
+    expect(db.writes()).toEqual([]);
+  });
+
+  it("takes the dish off menus, deletes it and its photo, then goes back to the list", async () => {
+    const db = fakeDb({
+      ...ADMIN,
+      tables: {
+        order_items: { select: { count: 0 } },
+        dishes: { select: { data: { photo_url: OWN_PHOTO } } },
+      },
+    });
+    await expect(deleteDish(DISH)).rejects.toEqual(new RedirectError("/admin/dishes"));
+    expect(db.writes().map((w) => [w.table, w.operation])).toEqual([
+      ["menu_items", "delete"],
+      ["dishes", "delete"],
+    ]);
+    expect(db.removedPhotos).toEqual([["a.jpg"]]);
+    expect(updateTag).toHaveBeenCalledWith("menu");
+  });
+});

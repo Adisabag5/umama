@@ -1,0 +1,176 @@
+import { updateTag } from "next/cache";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeDb } from "@/testing/fake-db";
+import { ADMIN, NOT_ADMIN, SIGNED_OUT } from "@/testing/fake-supabase";
+import { RedirectError } from "@/testing/next-mocks";
+import { createMenu, deleteMenu, saveMenu } from "./actions";
+
+vi.mock("@/server/supabase/server", () =>
+  import("@/testing/fake-db").then((m) => m.serverModule()),
+);
+vi.mock("next/cache", () => import("@/testing/next-mocks").then((m) => m.nextCache()));
+vi.mock("next/navigation", () => import("@/testing/next-mocks").then((m) => m.nextNavigation()));
+
+const MENU = "8f9c2a3e-1b2c-4d5e-8f90-123456789abc";
+const DISH = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+const FAR_FRIDAY = "2099-01-02";
+
+function form(fields: Record<string, string>, dishes: string[] = []) {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(fields)) f.set(k, v);
+  for (const id of dishes) {
+    f.append("dish", id);
+    f.set(`price_${id}`, "");
+    f.set(`limit_${id}`, "10");
+  }
+  return f;
+}
+const editor = (status: string, dishes: string[] = [DISH]) =>
+  form({ order_deadline: "2099-01-01T22:00", pickup_slots: "12:00–13:00", status }, dishes);
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("createMenu", () => {
+  it("needs a Friday", async () => {
+    const db = fakeDb(ADMIN);
+    expect(await createMenu(null, form({ friday_date: "2099-01-01" }))).toMatchObject({
+      ok: false,
+      error: { code: "not_friday" },
+    });
+    expect(db.queries).toEqual([]);
+  });
+
+  it("refuses a Friday that has passed", async () => {
+    const db = fakeDb(ADMIN);
+    expect(await createMenu(null, form({ friday_date: "2020-01-03" }))).toEqual({
+      ok: false,
+      error: { code: "date_passed" },
+    });
+    expect(db.writes()).toEqual([]);
+  });
+
+  it("refuses signed-out visitors and non-admins", async () => {
+    for (const who of [SIGNED_OUT, NOT_ADMIN]) {
+      const db = fakeDb(who);
+      await expect(createMenu(null, form({ friday_date: FAR_FRIDAY }))).rejects.toBeInstanceOf(
+        RedirectError,
+      );
+      expect(db.writes()).toEqual([]);
+    }
+  });
+
+  it("creates a hidden draft closing Wednesday 22:00, copies the last menu, opens the editor", async () => {
+    const db = fakeDb({
+      ...ADMIN,
+      tables: {
+        menus: {
+          select: { data: { id: "last", pickup_slots: ["10:00–11:00"] } },
+          insert: { data: { id: MENU } },
+        },
+        menu_items: {
+          select: {
+            data: [
+              { dish_id: DISH, price_agorot: 5000, portion_limit: 4, sort_order: 0, dishes: {} },
+            ],
+          },
+        },
+      },
+    });
+    await expect(createMenu(null, form({ friday_date: FAR_FRIDAY, copy: "on" }))).rejects.toEqual(
+      new RedirectError(`/admin/menus/${MENU}`),
+    );
+    const [menu, items] = db.writes();
+    expect(menu).toMatchObject({
+      table: "menus",
+      operation: "insert",
+      values: {
+        friday_date: FAR_FRIDAY,
+        order_deadline: "2098-12-31T20:00:00.000Z", // Wednesday 22:00 Israel time
+        pickup_slots: ["10:00–11:00"],
+        status: "draft",
+      },
+    });
+    expect(items).toMatchObject({
+      table: "menu_items",
+      operation: "insert",
+      values: [
+        { menu_id: MENU, dish_id: DISH, price_agorot: 5000, portion_limit: 4, sort_order: 0 },
+      ],
+    });
+  });
+
+  it("says so when the Friday already has a menu", async () => {
+    fakeDb({
+      ...ADMIN,
+      tables: { menus: { insert: { error: { message: "dup", code: "23505" } } } },
+    });
+    expect(await createMenu(null, form({ friday_date: FAR_FRIDAY }))).toEqual({
+      ok: false,
+      error: { code: "menu_exists" },
+    });
+  });
+});
+
+describe("saveMenu", () => {
+  it("can't open a menu without dishes", async () => {
+    const db = fakeDb(ADMIN);
+    expect(await saveMenu(MENU, null, editor("open", []))).toMatchObject({
+      ok: false,
+      error: { code: "open_without_dishes" },
+    });
+    expect(db.queries).toEqual([]);
+  });
+
+  it("refuses signed-out visitors and non-admins", async () => {
+    for (const who of [SIGNED_OUT, NOT_ADMIN]) {
+      const db = fakeDb(who);
+      await expect(saveMenu(MENU, null, editor("open"))).rejects.toBeInstanceOf(RedirectError);
+      expect(db.writes()).toEqual([]);
+    }
+  });
+
+  it("saves the menu and its dishes, and refreshes the public page", async () => {
+    const db = fakeDb(ADMIN);
+    expect(await saveMenu(MENU, null, editor("open"))).toEqual({ ok: true, data: null });
+    expect(db.writes().map((w) => [w.table, w.operation])).toEqual([
+      ["menus", "update"],
+      ["menu_items", "delete"],
+      ["menu_items", "upsert"],
+    ]);
+    expect(db.writes()[2]?.values).toEqual([
+      { menu_id: MENU, dish_id: DISH, price_agorot: null, portion_limit: 10, sort_order: 0 },
+    ]);
+    expect(updateTag).toHaveBeenCalledWith("menu");
+  });
+
+  it("says when the dishes didn't save", async () => {
+    fakeDb({ ...ADMIN, tables: { menu_items: { upsert: { error: { message: "boom" } } } } });
+    expect(await saveMenu(MENU, null, editor("open"))).toEqual({
+      ok: false,
+      error: { code: "items_not_saved" },
+    });
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteMenu", () => {
+  it("can't delete a menu with orders", async () => {
+    const db = fakeDb({ ...ADMIN, tables: { orders: { select: { count: 2 } } } });
+    expect(await deleteMenu(MENU)).toEqual({ ok: false, error: { code: "menu_has_orders" } });
+    expect(db.writes()).toEqual([]);
+  });
+
+  it("refuses a non-admin", async () => {
+    const db = fakeDb(NOT_ADMIN);
+    await expect(deleteMenu(MENU)).rejects.toBeInstanceOf(RedirectError);
+    expect(db.writes()).toEqual([]);
+  });
+
+  it("deletes an empty menu and goes back to the list", async () => {
+    const db = fakeDb({ ...ADMIN, tables: { orders: { select: { count: 0 } } } });
+    await expect(deleteMenu(MENU)).rejects.toEqual(new RedirectError("/admin/menus"));
+    expect(db.writes()).toMatchObject([{ table: "menus", operation: "delete" }]);
+  });
+});
