@@ -8,5 +8,4 @@ const dictionaries = {
 
 export type Dictionary = Awaited<ReturnType<(typeof dictionaries)["he"]>>;
 
-export const getDictionary = (locale: Locale): Promise<Dictionary> =>
-  dictionaries[locale]();
+export const getDictionary = (locale: Locale): Promise<Dictionary> => dictionaries[locale]();

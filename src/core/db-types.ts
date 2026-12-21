@@ -4,12 +4,7 @@
 
 export type DishCategory = "mains" | "sides" | "salads";
 export type MenuStatus = "draft" | "open" | "closed";
-export type OrderStatus =
-  | "new"
-  | "confirmed"
-  | "paid"
-  | "picked_up"
-  | "cancelled";
+export type OrderStatus = "new" | "confirmed" | "paid" | "picked_up" | "cancelled";
 
 export type DishRow = {
   id: string;

@@ -25,10 +25,15 @@ export default async function MenuPage({ params }: PageProps<"/admin/menus/[id]"
         <Link href="/admin/menus" className="text-sm text-ink-muted hover:underline">
           → כל התפריטים
         </Link>
-        <h1 className="mt-1 text-xl font-medium">תפריט לשישי {formatFriday(menu.friday_date, "he")}</h1>
+        <h1 className="mt-1 text-xl font-medium">
+          תפריט לשישי {formatFriday(menu.friday_date, "he")}
+        </h1>
         {Boolean(orders) && (
           <p className="text-sm text-ink-muted">
-            {orders} הזמנות כבר התקבלו. <Link href={`/admin?menu=${id}`} className="underline">לצפייה</Link>
+            {orders} הזמנות כבר התקבלו.{" "}
+            <Link href={`/admin?menu=${id}`} className="underline">
+              לצפייה
+            </Link>
           </p>
         )}
       </div>

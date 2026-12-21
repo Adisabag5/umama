@@ -7,5 +7,4 @@ export const DEFAULT_LOCALE: Locale = "he";
 export const hasLocale = (value: string): value is Locale =>
   (LOCALES as readonly string[]).includes(value);
 
-export const directionOf = (locale: Locale): "rtl" | "ltr" =>
-  locale === "he" ? "rtl" : "ltr";
+export const directionOf = (locale: Locale): "rtl" | "ltr" => (locale === "he" ? "rtl" : "ltr");

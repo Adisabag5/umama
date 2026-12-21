@@ -11,9 +11,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Every client page lives under /he or /en. A path without one goes to Hebrew.
-  const hasLocale = LOCALES.some(
-    (l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`),
-  );
+  const hasLocale = LOCALES.some((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`));
   if (hasLocale) return;
 
   request.nextUrl.pathname = `/${DEFAULT_LOCALE}${pathname === "/" ? "" : pathname}`;

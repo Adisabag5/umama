@@ -1,7 +1,11 @@
 import type { DishCategory, MenuStatus, OrderStatus } from "./db-types";
 
 // The menu groups, in the order they appear on the page.
-export const DISH_CATEGORIES = ["mains", "sides", "salads"] as const satisfies readonly DishCategory[];
+export const DISH_CATEGORIES = [
+  "mains",
+  "sides",
+  "salads",
+] as const satisfies readonly DishCategory[];
 
 export const MENU_STATUSES = ["draft", "open", "closed"] as const satisfies readonly MenuStatus[];
 

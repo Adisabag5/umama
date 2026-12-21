@@ -31,11 +31,27 @@ export function DishForm({
     <form action={action} className="flex flex-col gap-5">
       <section className={`${card} grid gap-4 sm:grid-cols-2`}>
         <TextField label="שם בעברית" name="name_he" value={dish?.name_he} required />
-        <TextField label="Name in English" name="name_en" value={dish?.name_en} required dir="ltr" />
-        <TextField label="שורה קצרה מתחת לשם" name="note_he" value={dish?.note_he} placeholder="למשל: עוף שלם · ל-4 סועדים" />
+        <TextField
+          label="Name in English"
+          name="name_en"
+          value={dish?.name_en}
+          required
+          dir="ltr"
+        />
+        <TextField
+          label="שורה קצרה מתחת לשם"
+          name="note_he"
+          value={dish?.note_he}
+          placeholder="למשל: עוף שלם · ל-4 סועדים"
+        />
         <TextField label="Short line (English)" name="note_en" value={dish?.note_en} dir="ltr" />
         <TextAreaField label="על המנה" name="description_he" value={dish?.description_he} />
-        <TextAreaField label="About the dish (English)" name="description_en" value={dish?.description_en} dir="ltr" />
+        <TextAreaField
+          label="About the dish (English)"
+          name="description_en"
+          value={dish?.description_en}
+          dir="ltr"
+        />
       </section>
 
       <section className={`${card} grid gap-4 sm:grid-cols-3`}>
@@ -63,7 +79,12 @@ export function DishForm({
           inputMode="numeric"
         />
         <label className="flex items-center gap-2 text-sm sm:col-span-3">
-          <input name="active" type="checkbox" defaultChecked={dish?.active ?? true} className="size-4 accent-accent" />
+          <input
+            name="active"
+            type="checkbox"
+            defaultChecked={dish?.active ?? true}
+            className="size-4 accent-accent"
+          />
           מנה פעילה (בלי סימון: מוסתרת מהאתר ומהתפריטים)
         </label>
       </section>
@@ -77,16 +98,27 @@ export function DishForm({
           {pending ? "שומר…" : dish ? "שמירה" : "הוספת המנה"}
         </button>
         {state && !state.ok && (
-          <p role="alert" className="text-sm text-accent-soft-ink">{dishErrorText[state.error.code]}</p>
+          <p role="alert" className="text-sm text-accent-soft-ink">
+            {dishErrorText[state.error.code]}
+          </p>
         )}
         {state?.ok && !pending && <p className="text-sm text-ink-muted">נשמר ✓</p>}
-        {deleteError && <p role="alert" className="text-sm text-accent-soft-ink">{deleteError}</p>}
+        {deleteError && (
+          <p role="alert" className="text-sm text-accent-soft-ink">
+            {deleteError}
+          </p>
+        )}
         {dish && (
           <button
             type="button"
             disabled={deleting || pending}
             onClick={() => {
-              if (!confirm(`למחוק את "${dish.name_he}" לגמרי? המנה תוסר גם מהתפריטים, ואי אפשר לבטל את זה.`)) return;
+              if (
+                !confirm(
+                  `למחוק את "${dish.name_he}" לגמרי? המנה תוסר גם מהתפריטים, ואי אפשר לבטל את זה.`,
+                )
+              )
+                return;
               setDeleteError(null);
               startDelete(async () => {
                 const r = await deleteDish(dish.id);

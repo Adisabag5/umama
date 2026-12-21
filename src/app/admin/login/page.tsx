@@ -19,7 +19,5 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
 
 async function Form({ searchParams }: Pick<PageProps<"/admin/login">, "searchParams">) {
   const { error } = await searchParams;
-  return (
-<LoginForm notAdmin={error === "not_admin"} />
-  );
+  return <LoginForm notAdmin={error === "not_admin"} />;
 }

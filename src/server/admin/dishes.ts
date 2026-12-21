@@ -19,7 +19,11 @@ export async function listDishes(): Promise<AdminDishListItem[]> {
 
 export async function getDish(dishId: string): Promise<DishRow | null> {
   const supabase = await requireAdmin();
-  const { data } = await supabase.from("dishes").select("*").eq("id", dishId).maybeSingle<DishRow>();
+  const { data } = await supabase
+    .from("dishes")
+    .select("*")
+    .eq("id", dishId)
+    .maybeSingle<DishRow>();
   return data;
 }
 
@@ -51,7 +55,12 @@ export async function saveDish(
   };
 
   const { data, error } = dishId
-    ? await supabase.from("dishes").update(row).eq("id", dishId).select("id").single<{ id: string }>()
+    ? await supabase
+        .from("dishes")
+        .update(row)
+        .eq("id", dishId)
+        .select("id")
+        .single<{ id: string }>()
     : await supabase.from("dishes").insert(row).select("id").single<{ id: string }>();
   if (error || !data) {
     console.error("saveDish:", error?.message);

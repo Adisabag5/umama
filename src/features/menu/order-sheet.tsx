@@ -28,20 +28,10 @@ const field =
 
 // The order form over the whole screen, then the confirmation with the
 // WhatsApp button.
-export function OrderSheet({
-  lang,
-  menuId,
-  pickupSlots,
-  lines,
-  t,
-  onClose,
-  onPlaced,
-}: Props) {
+export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPlaced }: Props) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [pickupSlot, setPickupSlot] = useState(
-    pickupSlots.length === 1 ? pickupSlots[0] : "",
-  );
+  const [pickupSlot, setPickupSlot] = useState(pickupSlots.length === 1 ? pickupSlots[0] : "");
   const [notes, setNotes] = useState("");
   const [website, setWebsite] = useState(""); // trap field, see actions.ts
   const [result, setResult] = useState<PlaceOrderResult | null>(null);
@@ -95,11 +85,7 @@ export function OrderSheet({
           ) : (
             <p className="max-w-xs text-sm">{t.noWhatsApp}</p>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            className="mt-2 text-sm text-ink-muted underline"
-          >
+          <button type="button" onClick={onClose} className="mt-2 text-sm text-ink-muted underline">
             {t.back}
           </button>
         </div>
@@ -215,7 +201,10 @@ export function OrderSheet({
         />
 
         {result && !result.ok && (
-          <p role="alert" className="rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-soft-ink">
+          <p
+            role="alert"
+            className="rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-soft-ink"
+          >
             {t.errors[result.error.code]}
           </p>
         )}

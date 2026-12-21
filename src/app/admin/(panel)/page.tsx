@@ -16,12 +16,19 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
   await requireAdmin();
   const { menu: menuParam } = await searchParams;
   const menus = await listMenuChoices();
-  const menu = pickOrdersMenu(menus, typeof menuParam === "string" ? menuParam : undefined, israelToday());
+  const menu = pickOrdersMenu(
+    menus,
+    typeof menuParam === "string" ? menuParam : undefined,
+    israelToday(),
+  );
 
   if (!menu) {
     return (
       <EmptyNote>
-        עוד אין תפריטים. <Link href="/admin/menus" className="underline">ליצירת תפריט ראשון</Link>
+        עוד אין תפריטים.{" "}
+        <Link href="/admin/menus" className="underline">
+          ליצירת תפריט ראשון
+        </Link>
       </EmptyNote>
     );
   }
@@ -57,11 +64,14 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
           <h2 className="mb-2 font-medium">מה לבשל</h2>
           <ul className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
             {summary.toCook.map((d) => (
-                <li key={d.name} className="flex justify-between gap-3 border-b border-line py-1 last:border-0">
-                  <span>{d.name}</span>
-                  <span className="font-bold">× {d.quantity}</span>
-                </li>
-              ))}
+              <li
+                key={d.name}
+                className="flex justify-between gap-3 border-b border-line py-1 last:border-0"
+              >
+                <span>{d.name}</span>
+                <span className="font-bold">× {d.quantity}</span>
+              </li>
+            ))}
           </ul>
         </section>
       )}

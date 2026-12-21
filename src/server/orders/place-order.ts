@@ -28,14 +28,14 @@ export async function placeOrder(
   let data: unknown;
   let error: { message: string } | null;
   try {
-    ({ data, error } = await adminSupabase().rpc("place_order", {
+    ({ data, error } = (await adminSupabase().rpc("place_order", {
       p_menu_id: menuId,
       p_phone: phone,
       p_name: name,
       p_pickup_slot: pickupSlot,
       p_notes: notes,
       p_items: items.map((i) => ({ dish_id: i.dishId, quantity: i.quantity })),
-    }) as RpcResult);
+    })) as RpcResult);
   } catch (e) {
     // e.g. Supabase can't be reached: the client sees a gentle error, Adi a log.
     console.error("place_order could not run:", e instanceof Error ? e.message : e);

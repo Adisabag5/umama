@@ -9,8 +9,7 @@ export type ActionError<Code extends string = string> = {
 };
 
 export type ActionResult<T, Code extends string = string> =
-  | { ok: true; data: T }
-  | { ok: false; error: ActionError<Code> };
+  { ok: true; data: T } | { ok: false; error: ActionError<Code> };
 
 export function ok<T>(data: T): { ok: true; data: T } {
   return { ok: true, data };

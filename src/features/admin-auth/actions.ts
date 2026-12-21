@@ -2,7 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { fail, invalid, type ActionResult } from "@/core/action-result";
-import { SIGN_IN_ERRORS, signInFields, signInSchema, type SignInError } from "@/core/schemas/admin-auth";
+import {
+  SIGN_IN_ERRORS,
+  signInFields,
+  signInSchema,
+  type SignInError,
+} from "@/core/schemas/admin-auth";
 import { signInWithPassword, signOutAdmin } from "@/server/admin/auth";
 
 export type SignInResult = ActionResult<null, SignInError> | null;

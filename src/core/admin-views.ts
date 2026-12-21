@@ -1,11 +1,4 @@
-import type {
-  ClientRow,
-  DishRow,
-  MenuItemRow,
-  MenuRow,
-  OrderItemRow,
-  OrderRow,
-} from "./db-types";
+import type { ClientRow, DishRow, MenuItemRow, MenuRow, OrderItemRow, OrderRow } from "./db-types";
 
 // What the admin pages read (server/admin returns exactly these).
 
@@ -14,7 +7,10 @@ export type AdminDishListItem = Pick<
   "id" | "category" | "name_he" | "note_he" | "price_agorot" | "photo_url" | "active" | "sort_order"
 >;
 
-export type AdminMenuListItem = Pick<MenuRow, "id" | "friday_date" | "order_deadline" | "status"> & {
+export type AdminMenuListItem = Pick<
+  MenuRow,
+  "id" | "friday_date" | "order_deadline" | "status"
+> & {
   menu_items: { count: number }[];
   orders: { count: number }[];
 };

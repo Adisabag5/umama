@@ -6,13 +6,7 @@ import { orderStatusLabel } from "@/i18n/admin-he";
 import type { OrderStatus } from "@/core/db-types";
 import { setOrderStatus } from "./actions";
 
-export function OrderStatusSelect({
-  orderId,
-  status,
-}: {
-  orderId: string;
-  status: OrderStatus;
-}) {
+export function OrderStatusSelect({ orderId, status }: { orderId: string; status: OrderStatus }) {
   const [value, setValue] = useState(status);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();

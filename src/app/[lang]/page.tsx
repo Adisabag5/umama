@@ -12,10 +12,7 @@ import { MenuBrowser, type MenuDish } from "@/features/menu/menu-browser";
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const [dict, menu] = await Promise.all([
-    getDictionary(lang),
-    getCurrentMenu(),
-  ]);
+  const [dict, menu] = await Promise.all([getDictionary(lang), getCurrentMenu()]);
   const other = lang === "he" ? "en" : "he";
 
   const dishes: MenuDish[] =
@@ -31,9 +28,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     })) ?? [];
 
   // Only groups that have dishes this week get a tab.
-  const groups = DISH_CATEGORIES
-    .filter((id) => dishes.some((d) => d.category === id))
-    .map((id) => ({ id, label: dict.home.categories[id] }));
+  const groups = DISH_CATEGORIES.filter((id) => dishes.some((d) => d.category === id)).map(
+    (id) => ({ id, label: dict.home.categories[id] }),
+  );
 
   return (
     <main className="mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden px-5 pt-4">
@@ -84,9 +81,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       ) : (
         <section className="flex flex-1 flex-col items-center justify-center gap-2 pb-16 text-center">
           <h2 className="text-xl font-medium">{dict.home.noMenuTitle}</h2>
-          <p className="max-w-xs text-sm text-ink-muted">
-            {dict.home.noMenuBody}
-          </p>
+          <p className="max-w-xs text-sm text-ink-muted">{dict.home.noMenuBody}</p>
         </section>
       )}
     </main>

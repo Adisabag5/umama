@@ -13,7 +13,13 @@ export function NewMenuForm({ suggested }: { suggested: string }) {
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1.5 text-sm">
           לשישי
-          <input name="friday_date" type="date" defaultValue={suggested} required className={inputClass} />
+          <input
+            name="friday_date"
+            type="date"
+            defaultValue={suggested}
+            required
+            className={inputClass}
+          />
         </label>
         <label className="flex items-center gap-2 pb-2 text-sm">
           <input name="copy" type="checkbox" defaultChecked className="size-4 accent-accent" />
@@ -27,7 +33,9 @@ export function NewMenuForm({ suggested }: { suggested: string }) {
         נוצר כטיוטה, שלקוחות לא רואים. ההזמנות נסגרות ביום רביעי ב-22:00, ואפשר לשנות את זה בתפריט.
       </p>
       {state && !state.ok && (
-        <p role="alert" className="text-sm text-accent-soft-ink">{menuErrorText[state.error.code]}</p>
+        <p role="alert" className="text-sm text-accent-soft-ink">
+          {menuErrorText[state.error.code]}
+        </p>
       )}
     </form>
   );

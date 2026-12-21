@@ -28,7 +28,9 @@ export function MenuEditor({
     saveMenu.bind(null, menuId),
     null,
   );
-  const [checked, setChecked] = useState(() => new Set(dishes.filter((d) => d.checked).map((d) => d.id)));
+  const [checked, setChecked] = useState(
+    () => new Set(dishes.filter((d) => d.checked).map((d) => d.id)),
+  );
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
 
@@ -45,7 +47,13 @@ export function MenuEditor({
                 key={s}
                 className="cursor-pointer rounded-xl border border-line px-3 py-1.5 text-sm has-checked:border-accent has-checked:bg-accent has-checked:text-accent-ink"
               >
-                <input type="radio" name="status" value={s} defaultChecked={s === status} className="sr-only" />
+                <input
+                  type="radio"
+                  name="status"
+                  value={s}
+                  defaultChecked={s === status}
+                  className="sr-only"
+                />
                 {menuStatusLabel[s]}
               </label>
             ))}
@@ -63,7 +71,13 @@ export function MenuEditor({
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
           שעות איסוף (שורה לכל אחת)
-          <textarea name="pickup_slots" defaultValue={slots} rows={3} dir="ltr" className={`${inputClass} text-end`} />
+          <textarea
+            name="pickup_slots"
+            defaultValue={slots}
+            rows={3}
+            dir="ltr"
+            className={`${inputClass} text-end`}
+          />
         </label>
       </section>
 
@@ -81,7 +95,10 @@ export function MenuEditor({
                 .map((d) => {
                   const on = checked.has(d.id);
                   return (
-                    <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2 last:border-0">
+                    <li
+                      key={d.id}
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2 last:border-0"
+                    >
                       <label className="flex min-w-40 flex-1 items-center gap-2">
                         <input
                           type="checkbox"
@@ -137,7 +154,9 @@ export function MenuEditor({
           {pending ? "שומר…" : "שמירה"}
         </button>
         {state && !state.ok && (
-          <p role="alert" className="text-sm text-accent-soft-ink">{menuErrorText[state.error.code]}</p>
+          <p role="alert" className="text-sm text-accent-soft-ink">
+            {menuErrorText[state.error.code]}
+          </p>
         )}
         {state?.ok && !pending && <p className="text-sm text-ink-muted">נשמר ✓</p>}
         {canDelete && (
@@ -156,7 +175,11 @@ export function MenuEditor({
             מחיקת התפריט
           </button>
         )}
-        {deleteError && <p role="alert" className="text-sm text-accent-soft-ink">{deleteError}</p>}
+        {deleteError && (
+          <p role="alert" className="text-sm text-accent-soft-ink">
+            {deleteError}
+          </p>
+        )}
       </div>
     </form>
   );

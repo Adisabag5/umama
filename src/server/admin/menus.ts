@@ -41,7 +41,9 @@ export async function getMenuForEditor(menuId: string): Promise<AdminMenuForEdit
 // A new Friday menu, as a hidden draft. Orders close Wednesday 22:00 by
 // default. With "copy" on, it starts with the dishes, week prices and limits
 // of the latest menu. Returns the new menu's id.
-export async function createMenu(input: NewMenuData): Promise<ActionResult<{ id: string }, MenuError>> {
+export async function createMenu(
+  input: NewMenuData,
+): Promise<ActionResult<{ id: string }, MenuError>> {
   const supabase = await requireAdmin();
   const friday = input.friday_date;
   if (friday < israelToday()) return fail("date_passed");
@@ -92,7 +94,10 @@ export async function createMenu(input: NewMenuData): Promise<ActionResult<{ id:
 }
 
 // Saves the whole menu form: deadline, pickup times, status and dishes.
-export async function saveMenu(menuId: string, input: MenuFormData): Promise<ActionResult<null, MenuError>> {
+export async function saveMenu(
+  menuId: string,
+  input: MenuFormData,
+): Promise<ActionResult<null, MenuError>> {
   const supabase = await requireAdmin();
   const items: MenuItemRow[] = input.dishes.map((d, index) => ({
     menu_id: menuId,
@@ -104,7 +109,11 @@ export async function saveMenu(menuId: string, input: MenuFormData): Promise<Act
 
   const { error: menuError } = await supabase
     .from("menus")
-    .update({ order_deadline: input.order_deadline, pickup_slots: input.pickup_slots, status: input.status })
+    .update({
+      order_deadline: input.order_deadline,
+      pickup_slots: input.pickup_slots,
+      status: input.status,
+    })
     .eq("id", menuId);
   if (menuError) {
     console.error("saveMenu:", menuError.message);

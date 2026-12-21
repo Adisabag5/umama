@@ -121,7 +121,10 @@ export function MenuBrowser({
             {shown.map((dish, i) => {
               const inCart = cart[dish.id] ?? 0;
               const soldOut = dish.portionsLeft === 0;
-              const max = Math.min(MAX_PORTIONS_PER_DISH, dish.portionsLeft ?? MAX_PORTIONS_PER_DISH);
+              const max = Math.min(
+                MAX_PORTIONS_PER_DISH,
+                dish.portionsLeft ?? MAX_PORTIONS_PER_DISH,
+              );
               return (
                 <li
                   key={dish.id}
@@ -148,13 +151,11 @@ export function MenuBrowser({
                     <div className="flex-1">
                       <h3 className="font-medium">{dish.name}</h3>
                       <p className="mt-0.5 text-xs text-ink-muted">{dish.note}</p>
-                      {dish.portionsLeft !== null &&
-                        !soldOut &&
-                        dish.portionsLeft <= 5 && (
-                          <p className="mt-1 text-xs text-accent-soft-ink">
-                            {t.left.replace("{n}", String(dish.portionsLeft))}
-                          </p>
-                        )}
+                      {dish.portionsLeft !== null && !soldOut && dish.portionsLeft <= 5 && (
+                        <p className="mt-1 text-xs text-accent-soft-ink">
+                          {t.left.replace("{n}", String(dish.portionsLeft))}
+                        </p>
+                      )}
                     </div>
                     <div className="flex flex-col items-end gap-2">
                       <span className="font-bold">{formatPrice(dish.priceAgorot)}</span>

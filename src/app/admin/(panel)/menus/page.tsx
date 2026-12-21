@@ -19,7 +19,10 @@ export default async function MenusPage() {
       <ul className="flex flex-col gap-3">
         {menus.map((m) => (
           <li key={m.id}>
-            <Link href={`/admin/menus/${m.id}`} className={`${card} flex items-center justify-between gap-3 hover:bg-surface-soft`}>
+            <Link
+              href={`/admin/menus/${m.id}`}
+              className={`${card} flex items-center justify-between gap-3 hover:bg-surface-soft`}
+            >
               <div>
                 <p className="font-medium">שישי {formatFriday(m.friday_date, "he")}</p>
                 <p className="text-sm text-ink-muted">

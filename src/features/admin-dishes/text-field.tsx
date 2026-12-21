@@ -7,7 +7,12 @@ export function TextField({
   value,
   dir,
   ...rest
-}: { label: string; name: string; value?: string; dir?: "ltr" } & React.InputHTMLAttributes<HTMLInputElement>) {
+}: {
+  label: string;
+  name: string;
+  value?: string;
+  dir?: "ltr";
+} & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="flex flex-col gap-1.5 text-sm" dir={dir}>
       {label}

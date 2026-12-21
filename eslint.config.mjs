@@ -69,12 +69,24 @@ export default defineConfig([
           policies: [
             {
               from: { element: { type: "app" } },
-              allow: to("app", "feature", "components", "server", "browser", "core", "i18n", "styles"),
+              allow: to(
+                "app",
+                "feature",
+                "components",
+                "server",
+                "browser",
+                "core",
+                "i18n",
+                "styles",
+              ),
             },
             { from: { file: { categories: "entry" } }, allow: to("server", "core") },
             // Features never import each other, and server/ only from their
             // Server Action files.
-            { from: { element: { type: "feature" } }, allow: to("components", "core", "i18n", "browser") },
+            {
+              from: { element: { type: "feature" } },
+              allow: to("components", "core", "i18n", "browser"),
+            },
             {
               from: { element: { type: "feature" }, file: { categories: "server-actions" } },
               allow: to("components", "core", "i18n", "browser", "server"),
@@ -100,7 +112,12 @@ export default defineConfig([
   // Each outside system is imported by one folder (ST-2).
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/server/supabase/**", "src/browser/supabase/**", "src/**/*.test.{ts,tsx}", "src/testing/**"],
+    ignores: [
+      "src/server/supabase/**",
+      "src/browser/supabase/**",
+      "src/**/*.test.{ts,tsx}",
+      "src/testing/**",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -125,7 +142,15 @@ export default defineConfig([
         {
           patterns: [
             {
-              group: ["react", "react-dom", "next", "next/*", "@supabase/*", "server-only", "client-only"],
+              group: [
+                "react",
+                "react-dom",
+                "next",
+                "next/*",
+                "@supabase/*",
+                "server-only",
+                "client-only",
+              ],
               message: "core/ is pure TypeScript: no React, Next or I/O.",
             },
           ],

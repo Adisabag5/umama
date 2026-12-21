@@ -78,7 +78,11 @@ export function PhotoInput({
           </button>
         )}
       </div>
-      {error && <p role="alert" className="text-accent-soft-ink">{error}</p>}
+      {error && (
+        <p role="alert" className="text-accent-soft-ink">
+          {error}
+        </p>
+      )}
       <p className="text-xs text-ink-muted">התמונה נשמרת יחד עם המנה, בלחיצה על שמירה.</p>
     </div>
   );

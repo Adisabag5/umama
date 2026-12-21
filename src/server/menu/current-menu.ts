@@ -32,10 +32,7 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
     .order("friday_date", { ascending: true })
     .limit(1)
     .maybeSingle<
-      Pick<
-        MenuRow,
-        "id" | "friday_date" | "order_deadline" | "pickup_slots" | "status"
-      >
+      Pick<MenuRow, "id" | "friday_date" | "order_deadline" | "pickup_slots" | "status">
     >();
   if (menuError) throw new Error(`Loading the menu failed: ${menuError.message}`);
   if (!menu) return null;
@@ -84,8 +81,7 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
     fridayDate: menu.friday_date,
     orderDeadline: menu.order_deadline,
     pickupSlots: menu.pickup_slots,
-    ordersOpen:
-      menu.status === "open" && now < new Date(menu.order_deadline),
+    ordersOpen: menu.status === "open" && now < new Date(menu.order_deadline),
     dishes,
   };
 }

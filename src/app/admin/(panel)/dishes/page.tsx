@@ -34,7 +34,13 @@ export default async function DishesPage() {
                   >
                     <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-surface-soft">
                       {d.photo_url && (
-                        <Image src={d.photo_url} alt="" fill sizes="56px" className="object-cover" />
+                        <Image
+                          src={d.photo_url}
+                          alt=""
+                          fill
+                          sizes="56px"
+                          className="object-cover"
+                        />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">

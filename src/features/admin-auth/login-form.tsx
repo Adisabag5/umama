@@ -36,7 +36,10 @@ export function LoginForm({ notAdmin }: { notAdmin: boolean }) {
         />
       </label>
       {state && !state.ok && (
-        <p role="alert" className="rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-soft-ink">
+        <p
+          role="alert"
+          className="rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-soft-ink"
+        >
           {signInErrorText[state.error.code]}
         </p>
       )}
