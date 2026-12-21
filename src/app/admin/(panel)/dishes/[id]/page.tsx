@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/admin/session";
-import type { DishRow } from "@/lib/db-types";
-import { DishForm } from "../dish-form";
+import { requireAdmin } from "@/server/admin/session";
+import type { DishRow } from "@/core/db-types";
+import { DishForm } from "@/features/admin-dishes/dish-form";
 
 // /admin/dishes/new adds a dish; /admin/dishes/<id> edits one.
 export default async function DishPage({ params, searchParams }: PageProps<"/admin/dishes/[id]">) {

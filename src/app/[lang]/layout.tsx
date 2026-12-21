@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { directionOf, hasLocale, locales } from "@/i18n/config";
+import { directionOf, hasLocale, locales } from "@/core/locale";
 import { getDictionary } from "@/i18n/dictionaries";
-import { fraunces, rubik } from "../fonts";
-import "../globals.css";
+import { fraunces, rubik } from "@/styles/fonts";
+import "@/styles/globals.css";
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));

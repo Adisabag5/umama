@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin/session";
-import { orderStatusLabel } from "@/lib/admin/labels";
-import type { MenuRow, OrderRow, OrderItemRow, ClientRow } from "@/lib/db-types";
-import { formatFriday, formatPrice, KITCHEN_TIME_ZONE } from "@/lib/format";
-import { formatIsraeliMobile } from "@/lib/phone";
-import { card } from "../ui";
-import { OrderStatusSelect } from "./order-status";
+import { requireAdmin } from "@/server/admin/session";
+import { orderStatusLabel } from "@/i18n/admin-he";
+import type { MenuRow, OrderRow, OrderItemRow, ClientRow } from "@/core/db-types";
+import { formatFriday, formatPrice, KITCHEN_TIME_ZONE } from "@/core/format";
+import { formatIsraeliMobile } from "@/core/phone";
+import { card } from "@/components/ui/admin-classes";
+import { OrderStatusSelect } from "@/features/admin-orders/order-status-select";
 
 type OrderWithDetails = OrderRow & {
   clients: Pick<ClientRow, "name" | "phone" | "notes">;

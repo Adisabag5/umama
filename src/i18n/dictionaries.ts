@@ -1,5 +1,5 @@
 import "server-only";
-import type { Locale } from "./config";
+import type { Locale } from "@/core/locale";
 
 const dictionaries = {
   he: () => import("./dictionaries/he.json").then((m) => m.default),

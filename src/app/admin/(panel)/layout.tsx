@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { signOut } from "../auth-actions";
+import { signOut } from "@/features/admin-auth/actions";
 
 const nav = [
   { href: "/admin", label: "הזמנות" },

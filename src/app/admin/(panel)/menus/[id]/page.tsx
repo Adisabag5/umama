@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/admin/session";
-import { agorotToShekels, isoToIsraelLocal } from "@/lib/admin/form";
-import { categoryLabel } from "@/lib/admin/labels";
-import { categories } from "@/lib/menu";
-import type { DishRow, MenuItemRow, MenuRow } from "@/lib/db-types";
-import { formatFriday } from "@/lib/format";
-import { MenuEditor, type EditorDish } from "./menu-editor";
+import { requireAdmin } from "@/server/admin/session";
+import { agorotToShekels, isoToIsraelLocal } from "@/core/kitchen-time";
+import { categoryLabel } from "@/i18n/admin-he";
+import { categories } from "@/server/menu/current-menu";
+import type { DishRow, MenuItemRow, MenuRow } from "@/core/db-types";
+import { formatFriday } from "@/core/format";
+import { MenuEditor, type EditorDish } from "@/features/admin-menus/menu-editor";
 
 export default async function MenuPage({ params }: PageProps<"/admin/menus/[id]">) {
   const { id } = await params;

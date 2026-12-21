@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { fraunces, rubik } from "../fonts";
-import "../globals.css";
+import { fraunces, rubik } from "@/styles/fonts";
+import "@/styles/globals.css";
 
 // The admin page is Hebrew only (decided 2026-12-15): its own root layout,
 // right-to-left, kept out of search engines.

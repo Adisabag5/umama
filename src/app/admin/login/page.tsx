@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LoginForm } from "./login-form";
+import { LoginForm } from "@/features/admin-auth/login-form";
 
 export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (

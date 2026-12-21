@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin/session";
-import { israelToday, nextFriday } from "@/lib/admin/form";
-import { menuStatusLabel } from "@/lib/admin/labels";
-import type { MenuRow } from "@/lib/db-types";
-import { formatDeadline, formatFriday } from "@/lib/format";
-import { card } from "../../ui";
-import { NewMenuForm } from "./new-menu-form";
+import { requireAdmin } from "@/server/admin/session";
+import { israelToday, nextFriday } from "@/core/kitchen-time";
+import { menuStatusLabel } from "@/i18n/admin-he";
+import type { MenuRow } from "@/core/db-types";
+import { formatDeadline, formatFriday } from "@/core/format";
+import { card } from "@/components/ui/admin-classes";
+import { NewMenuForm } from "@/features/admin-menus/new-menu-form";
 
 type MenuListRow = Pick<MenuRow, "id" | "friday_date" | "order_deadline" | "status"> & {
   menu_items: { count: number }[];

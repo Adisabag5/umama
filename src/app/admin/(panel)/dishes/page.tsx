@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin/session";
-import { categoryLabel } from "@/lib/admin/labels";
-import { categories } from "@/lib/menu";
-import type { DishRow } from "@/lib/db-types";
-import { formatPrice } from "@/lib/format";
-import { card, primaryButton } from "../../ui";
+import { requireAdmin } from "@/server/admin/session";
+import { categoryLabel } from "@/i18n/admin-he";
+import { categories } from "@/server/menu/current-menu";
+import type { DishRow } from "@/core/db-types";
+import { formatPrice } from "@/core/format";
+import { card, primaryButton } from "@/components/ui/admin-classes";
 
 export default async function DishesPage() {
   const supabase = await requireAdmin();

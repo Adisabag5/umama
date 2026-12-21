@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { defaultLocale, locales } from "@/i18n/config";
+import { defaultLocale, locales } from "@/core/locale";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

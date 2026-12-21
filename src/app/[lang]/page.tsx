@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { hasLocale } from "@/i18n/config";
+import { hasLocale } from "@/core/locale";
 import { getDictionary } from "@/i18n/dictionaries";
-import { formatDeadline, formatFriday } from "@/lib/format";
-import { categories, getCurrentMenu } from "@/lib/menu";
-import { MenuBrowser, type MenuDish } from "./menu-browser";
+import { formatDeadline, formatFriday } from "@/core/format";
+import { categories, getCurrentMenu } from "@/server/menu/current-menu";
+import { MenuBrowser, type MenuDish } from "@/features/menu/menu-browser";
 
 // The menu page: this Friday's menu from Supabase. The page is exactly one
 // screen tall: the header stays put and only the dish list scrolls.
