@@ -6,9 +6,9 @@
 #   supabase/test-db/test-db.sh        run every test in supabase/test-db/tests
 #
 # Each test gets a fresh copy of the schema (supabase-stubs.sql, then every
-# migration in number order). A .sql test fails by raising an exception; a
-# .sh test gets `sql` (psql on its database) and `sql_bg` helpers and fails
-# by exiting non-zero.
+# migration in number order), then fixture.sql. A .sql test fails by raising
+# an exception; a .sh test gets `psql_on` and its database name in $DB (for
+# races between two sessions) and fails by exiting non-zero.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,17 +20,14 @@ cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 docker run -d --name "$NAME" -e POSTGRES_PASSWORD=test "$IMAGE" >/dev/null
-for _ in $(seq 1 60); do
-  docker exec "$NAME" pg_isready -U postgres -q 2>/dev/null && break
-  sleep 0.5
-done
-# pg_isready answers before the init scripts finish; wait for a real query.
-for _ in $(seq 1 60); do
-  docker exec "$NAME" psql -U postgres -tAc "select 1" >/dev/null 2>&1 && break
+# Over TCP: during first-time setup the image runs a temporary server on a
+# local socket only, then restarts; only the final server answers on TCP.
+for _ in $(seq 1 120); do
+  docker exec "$NAME" psql -h 127.0.0.1 -U postgres -tAc "select 1" >/dev/null 2>&1 && break
   sleep 0.5
 done
 
-psql_on() { docker exec -i -e PGOPTIONS=--client-min-messages=warning "$NAME" psql -U postgres -v ON_ERROR_STOP=1 -q -X -d "$1" "${@:2}"; }
+psql_on() { docker exec -i -e PGOPTIONS=--client-min-messages=warning "$NAME" psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -q -X -d "$1" "${@:2}"; }
 export -f psql_on
 export NAME
 

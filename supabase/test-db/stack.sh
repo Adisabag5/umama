@@ -46,8 +46,10 @@ up() {
   log "starting Postgres"
   docker run -d --name umama-stack-db --network "$NET" -e POSTGRES_PASSWORD=stack \
     postgres:17-alpine >/dev/null
+  # Over TCP: during first-time setup the image runs a temporary server on a
+  # local socket only, then restarts; only the final server answers on TCP.
   for _ in $(seq 1 120); do
-    docker exec umama-stack-db psql -U postgres -tAc "select 1" >/dev/null 2>&1 && break
+    docker exec umama-stack-db psql -h 127.0.0.1 -U postgres -tAc "select 1" >/dev/null 2>&1 && break
     sleep 0.5
   done
   log "loading the schema (stubs + every migration)"
@@ -59,7 +61,7 @@ up() {
     echo "create role authenticator login password 'stack' noinherit;"
     echo "grant anon, authenticated, service_role to authenticator;"
   } | docker exec -i -e PGOPTIONS=--client-min-messages=warning umama-stack-db \
-      psql -U postgres -v ON_ERROR_STOP=1 -q -X >/dev/null
+      psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -q -X >/dev/null
 
   log "starting PostgREST"
   docker run -d --name umama-stack-rest --network "$NET" \
