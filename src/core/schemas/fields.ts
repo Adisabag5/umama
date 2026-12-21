@@ -9,11 +9,9 @@ import { z } from "zod";
 export const formText = (max = 2000) =>
   z.unknown().transform((v) => (typeof v === "string" ? v : "").trim().slice(0, max));
 
-// A row id from the admin pages (the database checks it is a real uuid).
-export const ADMIN_ID = /^[0-9a-f-]{36}$/i;
-
-// A uuid as the public order form sends it.
+// A uuid: 8-4-4-4-12 hex digits, any version (the database's own ids).
+// Used for the public order form and for row ids from the admin pages (U-13).
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // An id from an admin page, with the code to report when it's bad.
-export const adminId = (code: string) => z.string().regex(ADMIN_ID, code);
+export const adminId = (code: string) => z.string().regex(UUID, code);

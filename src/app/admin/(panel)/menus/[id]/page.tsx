@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { formatFriday } from "@/core/format";
 import { isoToIsraelLocal } from "@/core/kitchen-time";
 import { editorDishes } from "@/core/menu-editor";
-import { ADMIN_ID } from "@/core/schemas/fields";
+import { UUID } from "@/core/schemas/fields";
 import { MenuEditor } from "@/features/admin-menus/menu-editor";
 import { adminNoticeText, categoryLabel } from "@/i18n/admin-he";
 import { getMenuForEditor } from "@/server/admin/menus";
@@ -12,7 +12,7 @@ import { requireAdmin } from "@/server/admin/session";
 export default async function MenuPage({ params, searchParams }: PageProps<"/admin/menus/[id]">) {
   const [{ id }, { copy }] = await Promise.all([params, searchParams]);
   await requireAdmin();
-  if (!ADMIN_ID.test(id)) notFound();
+  if (!UUID.test(id)) notFound();
 
   const data = await getMenuForEditor(id);
   if (!data) notFound();

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { DishRow } from "@/core/db-types";
-import { ADMIN_ID } from "@/core/schemas/fields";
+import { UUID } from "@/core/schemas/fields";
 import { DishForm } from "@/features/admin-dishes/dish-form";
 import { getDish } from "@/server/admin/dishes";
 import { requireAdmin } from "@/server/admin/session";
@@ -14,7 +14,7 @@ export default async function DishPage({ params, searchParams }: PageProps<"/adm
 
   let dish: DishRow | null = null;
   if (id !== "new") {
-    if (!ADMIN_ID.test(id)) notFound();
+    if (!UUID.test(id)) notFound();
     dish = await getDish(id);
     if (!dish) notFound();
   }
