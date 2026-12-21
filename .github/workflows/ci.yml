@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, format, types, tests, build, audit
+    name: check # required by main's branch protection: keep this name
     runs-on: ubuntu-latest
     env:
       # The build prerenders the public menu page, so it reads a real
@@ -37,7 +37,7 @@ jobs:
       - run: pnpm audit
 
   e2e:
-    name: Playwright (production build)
+    name: e2e # required by main's branch protection: keep this name
     needs: check
     # Skipped until there is a separate test Supabase project: the journeys
     # sign in and place orders, which must never touch production data.

@@ -1,0 +1,29 @@
+name: Idea
+description: Something worth doing that isn't specified yet
+labels: ["needs-spec"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lands as `needs-spec`, so nobody starts on it. Turn it into a **Task** when it is clear
+        enough to act on — or ask for help working out what it should say.
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: Rough is fine. What prompted it matters more than how it would work.
+      placeholder: Clients ask on WhatsApp when the next menu opens — maybe the "no menu" page could say so.
+    validations:
+      required: true
+
+  - type: textarea
+    id: unknowns
+    attributes:
+      label: What needs deciding
+      description: The open questions standing between this and a Task. Optional.
+      placeholder: |
+        - Does Adi know the next date early enough to show it?
+        - A date only, or a "notify me" option too?
+    validations:
+      required: false

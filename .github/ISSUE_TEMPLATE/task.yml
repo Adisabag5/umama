@@ -1,0 +1,67 @@
+name: Task
+description: A unit of work that is specified enough to start on
+labels: ["ready"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For work that is ready to pick up. If the idea is still rough, use **Idea** instead —
+        it lands as `needs-spec` and nobody starts on it.
+
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: What is true when this is done, in terms someone using the app would notice. Not the implementation.
+      placeholder: A client who reloads the page during checkout keeps the dishes in their cart.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: |
+        How we both know it works. Be specific enough to run — a status code, a response shape, a visible result.
+        Vague checks ("works correctly") are the main reason a task comes back for a second round.
+      placeholder: |
+        - Add two dishes on /he, reload: both are still in the cart with their quantities
+        - The cart is emptied after the order is placed
+        - A dish that sold out meanwhile is removed, with a message
+        - A component test covers the reload case
+      value: |
+        -
+        -
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Out of scope
+      description: |
+        What not to touch. This is the field most often left blank and the one that prevents the most rework —
+        without it, adjacent code that looks improvable tends to get improved.
+      placeholder: |
+        - Don't change how prices are computed (the server and place_order() decide)
+        - Don't touch the admin pages
+    validations:
+      required: true
+
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Already decided
+      description: Choices that are settled, so they don't get re-opened. CLAUDE.md's "do not re-litigate" list counts automatically — this is for anything beyond it.
+      placeholder: Keep the cart in the browser only; nothing new in the database.
+    validations:
+      required: false
+
+  - type: textarea
+    id: where
+    attributes:
+      label: Where to look
+      description: Files or areas, if you already know. Optional — it just saves a search.
+      placeholder: src/features/menu/, and its tests
+    validations:
+      required: false
