@@ -39,3 +39,13 @@ export function invalid<Code extends string>(
   }
   return fail(code, fieldErrors);
 }
+
+// The same, with the code only: for public actions, so a caller learns
+// nothing about the form's fields (e.g. which one is the bot trap).
+export function invalidCode<Code extends string>(
+  error: z.ZodError,
+  codes: readonly Code[],
+  fallback: Code,
+): { ok: false; error: ActionError<Code> } {
+  return fail(invalid(error, codes, fallback).error.code);
+}

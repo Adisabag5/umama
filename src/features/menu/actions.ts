@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidateTag } from "next/cache";
-import { invalid, type ActionResult } from "@/core/action-result";
+import { invalidCode, type ActionResult } from "@/core/action-result";
 import {
   PLACE_ORDER_ERRORS,
   placeOrderSchema,
@@ -18,7 +18,7 @@ export type PlaceOrderResult = ActionResult<PlacedOrder, PlaceOrderError>;
 // the browser: place_order() in the database works them out. No sign-in.
 export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const parsed = placeOrderSchema.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error, PLACE_ORDER_ERRORS, "invalid_order");
+  if (!parsed.success) return invalidCode(parsed.error, PLACE_ORDER_ERRORS, "invalid_order");
 
   const result = await saveOrder(parsed.data);
 

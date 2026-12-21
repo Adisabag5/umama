@@ -31,7 +31,7 @@ beforeEach(() => {
 describe("placeOrder", () => {
   it("saves nothing when the form is wrong", async () => {
     const db = fakeDb();
-    expect(await placeOrder({ ...order, phone: "123" })).toMatchObject({
+    expect(await placeOrder({ ...order, phone: "123" })).toEqual({
       ok: false,
       error: { code: "invalid_phone" },
     });
@@ -40,7 +40,8 @@ describe("placeOrder", () => {
 
   it("saves nothing for a bot that filled the trap field", async () => {
     const db = fakeDb();
-    expect(await placeOrder({ ...order, website: "http://spam" })).toMatchObject({
+    // toEqual, not toMatchObject: the reply must not name the trap field.
+    expect(await placeOrder({ ...order, website: "http://spam" })).toEqual({
       ok: false,
       error: { code: "invalid_order" },
     });
