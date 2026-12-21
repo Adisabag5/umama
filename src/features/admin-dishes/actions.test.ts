@@ -112,11 +112,92 @@ describe("saveDish", () => {
     expect(db.writes()).toEqual([]);
   });
 
-  it("keeps an old photo that was already saved", async () => {
-    const old = "https://upload.wikimedia.org/wikipedia/commons/x.jpg";
-    fakeDb({ ...ADMIN, tables: { dishes: { update: { data: { id: DISH } } } } });
-    const result = await saveDish(DISH, null, dishForm({ photo_url: old, photo_url_before: old }));
-    expect(result).toEqual({ ok: true, data: null });
+  // U-04: which photos a dish may have is decided on the server, from the
+  // stored row — never from a "previous photo" the browser sends.
+  const STORAGE = "https://test-project.supabase.invalid/storage/v1/object/public/dish-photos/";
+  const LEGACY = "https://upload.wikimedia.org/wikipedia/commons/x.jpg";
+  const storedPhoto = (photo_url: string | null) => ({
+    ...ADMIN,
+    tables: { dishes: { select: { data: { photo_url } }, update: { data: { id: DISH } } } },
+  });
+
+  it("accepts a photo uploaded to Umama's storage", async () => {
+    const photo = `${STORAGE}0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jpg`;
+    const db = fakeDb(storedPhoto(null));
+    expect(await saveDish(DISH, null, dishForm({ photo_url: photo }))).toEqual({
+      ok: true,
+      data: null,
+    });
+    expect(db.writes()[0]?.values).toMatchObject({ photo_url: photo });
+  });
+
+  it("keeps an old outside photo the dish already has", async () => {
+    const db = fakeDb(storedPhoto(LEGACY));
+    expect(await saveDish(DISH, null, dishForm({ photo_url: LEGACY }))).toEqual({
+      ok: true,
+      data: null,
+    });
+    expect(db.writes()[0]?.values).toMatchObject({ photo_url: LEGACY });
+  });
+
+  it("refuses an outside photo the dish doesn't have, whatever the form claims came before", async () => {
+    const db = fakeDb(storedPhoto("https://upload.wikimedia.org/wikipedia/commons/other.jpg"));
+    const result = await saveDish(
+      DISH,
+      null,
+      dishForm({
+        photo_url: "https://evil.example/x.jpg",
+        photo_url_before: "https://evil.example/x.jpg",
+      }),
+    );
+    expect(result).toEqual({ ok: false, error: { code: "bad_photo" } });
+    expect(db.writes()).toEqual([]);
+  });
+
+  it("refuses any outside photo on a new dish", async () => {
+    const db = fakeDb(ADMIN);
+    const result = await saveDish(
+      null,
+      null,
+      dishForm({ photo_url: LEGACY, photo_url_before: LEGACY }),
+    );
+    expect(result).toEqual({ ok: false, error: { code: "bad_photo" } });
+    expect(db.writes()).toEqual([]);
+  });
+
+  for (const [why, url] of [
+    [
+      "a look-alike host",
+      "https://test-project.supabase.invalid.evil.example/storage/v1/object/public/dish-photos/a.jpg",
+    ],
+    [
+      "another bucket",
+      "https://test-project.supabase.invalid/storage/v1/object/public/other/a.jpg",
+    ],
+    ["a path that climbs out", `${STORAGE}../other/a.jpg`],
+    ["an encoded climb", `${STORAGE}..%2Fother%2Fa.jpg`],
+    ["a folder inside the bucket", `${STORAGE}x/a.jpg`],
+    ["a query string", `${STORAGE}a.jpg?download=1`],
+    ["plain http", STORAGE.replace("https", "http") + "a.jpg"],
+    ["not a URL", "dish-photos/a.jpg"],
+  ] as const) {
+    it(`refuses a storage photo with ${why}`, async () => {
+      const db = fakeDb(storedPhoto(null));
+      expect(await saveDish(DISH, null, dishForm({ photo_url: url }))).toEqual({
+        ok: false,
+        error: { code: "bad_photo" },
+      });
+      expect(db.writes()).toEqual([]);
+    });
+  }
+
+  it("saves nothing when the stored photo can't be read", async () => {
+    const db = fakeDb({ ...ADMIN, tables: { dishes: { select: { error: { message: "boom" } } } } });
+    expect(await saveDish(DISH, null, dishForm({ photo_url: LEGACY }))).toEqual({
+      ok: false,
+      error: { code: "save_failed" },
+    });
+    expect(db.writes()).toEqual([]);
   });
 
   it("reports a failed save without refreshing anything", async () => {

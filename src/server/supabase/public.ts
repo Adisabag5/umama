@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { dishPhotoName } from "@/core/dish-photo";
 import type { PublicSupabaseConfig } from "@/core/public-config";
 import { env } from "@/server/env";
 
@@ -20,7 +21,8 @@ export function publicSupabaseConfig(): PublicSupabaseConfig {
   };
 }
 
-// Where uploaded dish photos live (the public `dish-photos` bucket).
-export function dishPhotoPrefix(): string {
-  return `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/dish-photos/`;
+// The file name of a dish photo uploaded to this project's storage, or null
+// for any other URL (core/dish-photo.ts).
+export function ownDishPhotoName(url: string): string | null {
+  return dishPhotoName(url, env.NEXT_PUBLIC_SUPABASE_URL);
 }

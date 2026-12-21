@@ -152,7 +152,9 @@ After launch: client history, inventory, expenses and weekly profit.
   never ordered (it is taken off menus first); an ordered dish can only be hidden. Admin
   saves call `updateTag("menu")` so the public page updates now.
 - Dish photos go to the public `dish-photos` storage bucket, shrunk in the browser to
-  1600px JPEG before upload.
+  1600px JPEG before upload. The server accepts a photo only if `dishPhotoName()`
+  (`core/dish-photo.ts`) says it is one file at the top of this project's bucket, or —
+  for an existing dish — it is the outside photo the stored dish already has (U-04).
 - **Failed reads are never empty data** (U-02): admin reads go through `rowsOf` /
   `rowOrNull` / `countOf` (`server/supabase/read.ts`), which log and throw, so the page
   shows its error screen instead of a list or editor missing rows. A write that depends

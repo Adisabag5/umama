@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { dishPhotoName } from "@/core/dish-photo";
 import { createFakeSupabase, type FakeSupabase, type FakeSupabaseOptions } from "./fake-supabase";
 
 // One fake database per test, shared with the mocked server/supabase modules.
@@ -26,7 +27,7 @@ export const publicModule = () => ({
     url: "https://test-project.supabase.invalid",
     publishableKey: "test",
   })),
-  dishPhotoPrefix: vi.fn(
-    () => "https://test-project.supabase.invalid/storage/v1/object/public/dish-photos/",
+  ownDishPhotoName: vi.fn((url: string) =>
+    dishPhotoName(url, "https://test-project.supabase.invalid"),
   ),
 });

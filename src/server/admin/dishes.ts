@@ -3,7 +3,7 @@ import { fail, ok, type ActionResult } from "@/core/action-result";
 import type { AdminDishListItem } from "@/core/admin-views";
 import type { DishRow } from "@/core/db-types";
 import type { DishError, DishFormData } from "@/core/schemas/admin-dish";
-import { dishPhotoPrefix } from "@/server/supabase/public";
+import { ownDishPhotoName } from "@/server/supabase/public";
 import { rowOrNull, rowsOf } from "@/server/supabase/read";
 import { logFailure } from "@/server/log";
 import { requireAdmin, type AdminSupabase } from "./session";
@@ -35,10 +35,22 @@ export async function saveDish(
   dishId: string | null,
   input: DishFormData,
 ): Promise<ActionResult<{ id: string }, DishError>> {
-  // Only photos from Umama's own storage, or the old stock photos already saved.
+  // Only photos uploaded to Umama's own storage — or, for an existing dish,
+  // the outside photo it already has, read from the database (U-04). What
+  // the browser says the photo was before is never trusted.
   const photo = input.photo_url;
-  if (photo && !photo.startsWith(dishPhotoPrefix()) && photo !== input.photo_url_before) {
-    return fail("bad_photo");
+  if (photo && !ownDishPhotoName(photo)) {
+    if (!dishId) return fail("bad_photo");
+    const { data: stored, error: storedError } = await supabase
+      .from("dishes")
+      .select("photo_url")
+      .eq("id", dishId)
+      .maybeSingle<{ photo_url: string | null }>();
+    if (storedError) {
+      logFailure("saveDish.photo", storedError);
+      return fail("save_failed");
+    }
+    if (stored?.photo_url !== photo) return fail("bad_photo");
   }
 
   const row = {
@@ -114,12 +126,10 @@ export async function deleteDish(
     return fail("delete_failed");
   }
 
-  const prefix = dishPhotoPrefix();
-  if (dish?.photo_url?.startsWith(prefix)) {
-    const { error: photoError } = await supabase.storage
-      .from("dish-photos")
-      .remove([dish.photo_url.slice(prefix.length)]);
-    if (photoError) console.error("deleteDish photo:", photoError.message);
+  const photoName = dish?.photo_url ? ownDishPhotoName(dish.photo_url) : null;
+  if (photoName) {
+    const { error: photoError } = await supabase.storage.from("dish-photos").remove([photoName]);
+    if (photoError) logFailure("deleteDish.removePhoto", photoError);
   }
   return ok(null);
 }

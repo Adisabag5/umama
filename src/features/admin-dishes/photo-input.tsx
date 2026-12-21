@@ -49,7 +49,6 @@ export function PhotoInput({
     <div className="flex flex-col gap-2 text-sm">
       <span>תמונה</span>
       <input type="hidden" name="photo_url" value={url} />
-      <input type="hidden" name="photo_url_before" value={initial ?? ""} />
       <div className="relative aspect-[4/3] w-full max-w-xs overflow-hidden rounded-2xl bg-surface-soft">
         {url ? (
           <Image src={url} alt="" fill sizes="320px" className="object-cover" />
