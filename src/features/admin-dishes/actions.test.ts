@@ -66,10 +66,29 @@ describe("saveDish", () => {
     const db = fakeDb(ADMIN);
     const result = await saveDish(DISH, null, dishForm({ price: "free" }));
     expect(result).toMatchObject({ ok: false, error: { code: "bad_price" } });
-    expect(result?.ok === false && result.error.fieldErrors).toEqual({
-      price_agorot: ["bad_price"],
-    });
+    // Keyed by the form's input name, so the form shows it next to "price" (U-08).
+    expect(result?.ok === false && result.error.fieldErrors).toEqual({ price: ["bad_price"] });
     expect(db.queries).toEqual([]);
+  });
+
+  it("sends back what was typed, so the form keeps it (U-08)", async () => {
+    fakeDb(ADMIN);
+    const result = await saveDish(DISH, null, dishForm({ price: "free", name_he: "עוף בתנור" }));
+    expect(result?.ok === false && result.error.values).toMatchObject({
+      price: "free",
+      name_he: "עוף בתנור",
+      category: "mains",
+    });
+  });
+
+  it("puts a refused photo next to the photo field (U-08)", async () => {
+    fakeDb(ADMIN);
+    const result = await saveDish(
+      null,
+      null,
+      dishForm({ photo_url: "https://evil.example/x.jpg" }),
+    );
+    expect(result?.ok === false && result.error.fieldErrors).toEqual({ photo_url: ["bad_photo"] });
   });
 
   it("checks the admin once per save", async () => {
@@ -108,7 +127,7 @@ describe("saveDish", () => {
       null,
       dishForm({ photo_url: "https://evil.example/x.jpg" }),
     );
-    expect(result).toEqual({ ok: false, error: { code: "bad_photo" } });
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_photo" } });
     expect(db.writes()).toEqual([]);
   });
 
@@ -150,7 +169,7 @@ describe("saveDish", () => {
         photo_url_before: "https://evil.example/x.jpg",
       }),
     );
-    expect(result).toEqual({ ok: false, error: { code: "bad_photo" } });
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_photo" } });
     expect(db.writes()).toEqual([]);
   });
 
@@ -161,7 +180,7 @@ describe("saveDish", () => {
       null,
       dishForm({ photo_url: LEGACY, photo_url_before: LEGACY }),
     );
-    expect(result).toEqual({ ok: false, error: { code: "bad_photo" } });
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_photo" } });
     expect(db.writes()).toEqual([]);
   });
 
@@ -183,7 +202,7 @@ describe("saveDish", () => {
   ] as const) {
     it(`refuses a storage photo with ${why}`, async () => {
       const db = fakeDb(storedPhoto(null));
-      expect(await saveDish(DISH, null, dishForm({ photo_url: url }))).toEqual({
+      expect(await saveDish(DISH, null, dishForm({ photo_url: url }))).toMatchObject({
         ok: false,
         error: { code: "bad_photo" },
       });
@@ -193,7 +212,7 @@ describe("saveDish", () => {
 
   it("saves nothing when the stored photo can't be read", async () => {
     const db = fakeDb({ ...ADMIN, tables: { dishes: { select: { error: { message: "boom" } } } } });
-    expect(await saveDish(DISH, null, dishForm({ photo_url: LEGACY }))).toEqual({
+    expect(await saveDish(DISH, null, dishForm({ photo_url: LEGACY }))).toMatchObject({
       ok: false,
       error: { code: "save_failed" },
     });
@@ -202,7 +221,7 @@ describe("saveDish", () => {
 
   it("reports a failed save without refreshing anything", async () => {
     fakeDb({ ...ADMIN, tables: { dishes: { update: { error: { message: "boom" } } } } });
-    expect(await saveDish(DISH, null, dishForm())).toEqual({
+    expect(await saveDish(DISH, null, dishForm())).toMatchObject({
       ok: false,
       error: { code: "save_failed" },
     });
@@ -237,7 +256,7 @@ describe("deleteDish", () => {
   it("deletes nothing when the 'was it ordered?' check fails (U-02)", async () => {
     for (const answer of [{ error: { message: "boom" } }, { count: null }]) {
       const db = fakeDb({ ...ADMIN, tables: { order_items: { select: answer } } });
-      expect(await deleteDish(DISH)).toEqual({ ok: false, error: { code: "delete_failed" } });
+      expect(await deleteDish(DISH)).toMatchObject({ ok: false, error: { code: "delete_failed" } });
       expect(db.writes()).toEqual([]);
     }
   });
@@ -250,13 +269,13 @@ describe("deleteDish", () => {
         dishes: { select: { error: { message: "boom" } } },
       },
     });
-    expect(await deleteDish(DISH)).toEqual({ ok: false, error: { code: "delete_failed" } });
+    expect(await deleteDish(DISH)).toMatchObject({ ok: false, error: { code: "delete_failed" } });
     expect(db.writes()).toEqual([]);
   });
 
   it("can't delete a dish someone ordered", async () => {
     const db = fakeDb({ ...ADMIN, tables: { order_items: { select: { count: 3 } } } });
-    expect(await deleteDish(DISH)).toEqual({ ok: false, error: { code: "dish_ordered" } });
+    expect(await deleteDish(DISH)).toMatchObject({ ok: false, error: { code: "dish_ordered" } });
     expect(db.writes()).toEqual([]);
   });
 

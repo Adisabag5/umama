@@ -57,10 +57,10 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   not returned on close) until the headless UI library is chosen (2026-12-21).
 - **CA-1:** the Supabase session cookie is readable by browser code, because the admin's
   photo upload uses the browser client (`src/browser/supabase/`) (2026-12-21).
-- **UI-4, UI-13, CA-15, CA-16:** the admin has an `error.tsx` with retry (a failed read
+- **UI-4, CA-15, CA-16:** the admin has an `error.tsx` with retry (a failed read
   throws, see `server/supabase/read.ts`); the public pages have no `error.tsx` /
-  `global-error.tsx` yet, and there is no focus on the first invalid field, no error
-  tracking and no performance baseline yet. Before launch (2026-12-21).
+  `global-error.tsx` yet, and there is no error tracking and no performance baseline
+  yet. Before launch (2026-12-21).
 
 ## Decisions (2026-12-14)
 
@@ -159,6 +159,12 @@ After launch: client history, inventory, expenses and weekly profit.
   1600px JPEG before upload. The server accepts a photo only if `dishPhotoName()`
   (`core/dish-photo.ts`) says it is one file at the top of this project's bucket, or —
   for an existing dish — it is the outside photo the stored dish already has (U-04).
+- **Admin forms** (U-08): actions return `fieldErrors` keyed by the form's input names
+  (`invalid(..., inputName)`; nested menu dishes become `price_<id>` / `limit_<id>`) and
+  the typed `values` (`formValues`, never passwords). Forms use `useFormErrors`
+  (`components/ui/`): error text under its field linked by `aria-describedby`,
+  `aria-invalid`, focus on the first invalid field, values kept after React's form
+  reset. Sign-in is public, so it gets a code only and keeps the email in the browser.
 - **Failed reads are never empty data** (U-02): admin reads go through `rowsOf` /
   `rowOrNull` / `countOf` (`server/supabase/read.ts`), which log and throw, so the page
   shows its error screen instead of a list or editor missing rows. A write that depends

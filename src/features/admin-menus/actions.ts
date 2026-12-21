@@ -2,11 +2,12 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { invalid, type ActionResult } from "@/core/action-result";
+import { formValues, invalid, keepValues, type ActionResult } from "@/core/action-result";
 import {
   MENU_ERRORS,
   menuFormFields,
   menuFormSchema,
+  menuInputName,
   menuIdSchema,
   newMenuFields,
   newMenuSchema,
@@ -21,10 +22,12 @@ export type MenuFormResult = ActionResult<null, MenuError> | null;
 export async function createMenu(_prev: MenuFormResult, form: FormData): Promise<MenuFormResult> {
   const supabase = await requireAdmin();
   const parsed = newMenuSchema.safeParse(newMenuFields(form));
-  if (!parsed.success) return invalid(parsed.error, MENU_ERRORS, "save_failed");
+  if (!parsed.success) {
+    return keepValues(invalid(parsed.error, MENU_ERRORS, "save_failed"), formValues(form));
+  }
 
   const result = await menus.createMenu(supabase, parsed.data);
-  if (!result.ok) return result;
+  if (!result.ok) return keepValues(result, formValues(form));
 
   revalidatePath("/admin", "layout");
   const { id, dishesCopied } = result.data;
@@ -41,7 +44,14 @@ export async function saveMenu(
   const id = menuIdSchema.safeParse(menuId);
   if (!id.success) return invalid(id.error, MENU_ERRORS, "bad_menu");
   const parsed = menuFormSchema.safeParse(menuFormFields(form));
-  if (!parsed.success) return invalid(parsed.error, MENU_ERRORS, "save_failed");
+  if (!parsed.success) {
+    const dishIds = form.getAll("dish").map(String);
+    const inputName = (path: string) => menuInputName(path, dishIds);
+    return keepValues(
+      invalid(parsed.error, MENU_ERRORS, "save_failed", inputName),
+      formValues(form),
+    );
+  }
 
   const result = await menus.saveMenu(supabase, id.data, parsed.data);
   // items_not_saved: the menu row did save, and is live — refresh for it too.
@@ -49,7 +59,7 @@ export async function saveMenu(
     updateTag("menu"); // the public page shows the change right away
     revalidatePath("/admin", "layout");
   }
-  return result;
+  return result.ok ? result : keepValues(result, formValues(form));
 }
 
 // Only a menu nobody ordered from can be deleted; then back to the list.

@@ -63,7 +63,7 @@ export async function createMenu(
   input: NewMenuData,
 ): Promise<ActionResult<{ id: string; dishesCopied: boolean }, MenuError>> {
   const friday = input.friday_date;
-  if (friday < israelToday()) return fail("date_passed");
+  if (friday < israelToday()) return fail("date_passed", { friday_date: ["date_passed"] });
 
   const { data: latest, error: latestError } = await supabase
     .from("menus")
@@ -111,7 +111,7 @@ export async function createMenu(
     .select("id")
     .single<{ id: string }>();
   if (error || !menu) {
-    if (error?.code === "23505") return fail("menu_exists");
+    if (error?.code === "23505") return fail("menu_exists", { friday_date: ["menu_exists"] });
     logFailure("createMenu", error, error ? undefined : "no_data");
     return fail("save_failed");
   }

@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { menuErrorText, menuStatusLabel } from "@/i18n/admin-he";
+import { useActionState, useRef, useState, useTransition } from "react";
+import { FieldError } from "@/components/ui/field-error";
+import { useFormErrors } from "@/components/ui/use-form-errors";
+import { adminNoticeText, menuErrorText, menuStatusLabel } from "@/i18n/admin-he";
 import type { MenuStatus } from "@/core/db-types";
 import { formatPrice } from "@/core/format";
 import { MENU_STATUSES } from "@/core/menu";
@@ -33,14 +35,18 @@ export function MenuEditor({
   );
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  const f = useFormErrors(state, menuErrorText, formRef);
+  const keptStatus = f.value("status", status);
 
   const groups = [...new Set(dishes.map((d) => d.group))];
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form ref={formRef} action={action} className="flex flex-col gap-5">
       <section className={`${card} grid gap-4 sm:grid-cols-2`}>
         <fieldset className="flex flex-col gap-2 sm:col-span-2">
           <legend className="mb-1.5 text-sm">מצב התפריט</legend>
+          <FieldError {...f.error("status")} />
           <div className="flex flex-wrap gap-2">
             {MENU_STATUSES.map((s) => (
               <label
@@ -51,7 +57,7 @@ export function MenuEditor({
                   type="radio"
                   name="status"
                   value={s}
-                  defaultChecked={s === status}
+                  defaultChecked={s === keptStatus}
                   className="sr-only"
                 />
                 {menuStatusLabel[s]}
@@ -59,26 +65,34 @@ export function MenuEditor({
             ))}
           </div>
         </fieldset>
-        <label className="flex flex-col gap-1.5 text-sm">
-          ההזמנות נסגרות ב-
-          <input
-            name="order_deadline"
-            type="datetime-local"
-            defaultValue={deadline}
-            required
-            className={inputClass}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          שעות איסוף (שורה לכל אחת)
-          <textarea
-            name="pickup_slots"
-            defaultValue={slots}
-            rows={3}
-            dir="ltr"
-            className={`${inputClass} text-end`}
-          />
-        </label>
+        <div className="flex flex-col gap-1.5 text-sm">
+          <label className="flex flex-col gap-1.5">
+            ההזמנות נסגרות ב-
+            <input
+              name="order_deadline"
+              type="datetime-local"
+              defaultValue={f.value("order_deadline", deadline)}
+              required
+              className={inputClass}
+              {...f.field("order_deadline")}
+            />
+          </label>
+          <FieldError {...f.error("order_deadline")} />
+        </div>
+        <div className="flex flex-col gap-1.5 text-sm">
+          <label className="flex flex-col gap-1.5">
+            שעות איסוף (שורה לכל אחת)
+            <textarea
+              name="pickup_slots"
+              defaultValue={f.value("pickup_slots", slots)}
+              rows={3}
+              dir="ltr"
+              className={`${inputClass} text-end`}
+              {...f.field("pickup_slots")}
+            />
+          </label>
+          <FieldError {...f.error("pickup_slots")} />
+        </div>
       </section>
 
       <section className={card}>
@@ -122,7 +136,8 @@ export function MenuEditor({
                         מחיר השבוע ₪
                         <input
                           name={`price_${d.id}`}
-                          defaultValue={d.price}
+                          defaultValue={f.value(`price_${d.id}`, d.price)}
+                          {...f.field(`price_${d.id}`)}
                           inputMode="decimal"
                           placeholder={String(d.regularPrice / 100)}
                           aria-label={`מחיר השבוע, רגיל ${formatPrice(d.regularPrice)}`}
@@ -134,13 +149,18 @@ export function MenuEditor({
                         מקסימום
                         <input
                           name={`limit_${d.id}`}
-                          defaultValue={d.limit}
+                          defaultValue={f.value(`limit_${d.id}`, d.limit)}
+                          {...f.field(`limit_${d.id}`)}
                           inputMode="numeric"
                           placeholder="∞"
                           disabled={!on}
                           className={`${inputClass} w-16 py-1 text-sm`}
                         />
                       </label>
+                      <div className="w-full">
+                        <FieldError {...f.error(`price_${d.id}`)} />
+                        <FieldError {...f.error(`limit_${d.id}`)} />
+                      </div>
                     </li>
                   );
                 })}
@@ -153,9 +173,9 @@ export function MenuEditor({
         <button type="submit" disabled={pending} className={primaryButton}>
           {pending ? "שומר…" : "שמירה"}
         </button>
-        {state && !state.ok && (
+        {(f.general ?? f.hasFieldErrors) && (
           <p role="alert" className="text-sm text-accent-soft-ink">
-            {menuErrorText[state.error.code]}
+            {f.general ?? adminNoticeText.fixFields}
           </p>
         )}
         {state?.ok && !pending && <p className="text-sm text-ink-muted">נשמר ✓</p>}

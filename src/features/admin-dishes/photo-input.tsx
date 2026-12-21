@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { browserSupabase } from "@/browser/supabase/client";
 import type { PublicSupabaseConfig } from "@/core/public-config";
 import { secondaryButton } from "@/components/ui/admin-classes";
+import { FieldError } from "@/components/ui/field-error";
 import { adminNoticeText } from "@/i18n/admin-he";
 
 // The longest side of an uploaded photo. Phone photos are shrunk in the
@@ -14,9 +15,11 @@ const MAX_SIDE = 1600;
 export function PhotoInput({
   initial,
   supabaseConfig,
+  error: fieldError,
 }: {
   initial: string | null;
   supabaseConfig: PublicSupabaseConfig;
+  error?: { id: string; text?: string };
 }) {
   const [url, setUrl] = useState(initial ?? "");
   const [busy, setBusy] = useState(false);
@@ -65,6 +68,8 @@ export function PhotoInput({
             type="file"
             accept="image/*"
             disabled={busy}
+            aria-invalid={fieldError?.text ? true : undefined}
+            aria-describedby={fieldError?.text ? fieldError.id : undefined}
             className="sr-only"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -83,6 +88,7 @@ export function PhotoInput({
           {error}
         </p>
       )}
+      {fieldError && <FieldError {...fieldError} />}
       <p className="text-xs text-ink-muted">התמונה נשמרת יחד עם המנה, בלחיצה על שמירה.</p>
     </div>
   );

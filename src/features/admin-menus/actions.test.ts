@@ -44,7 +44,7 @@ describe("createMenu", () => {
 
   it("creates nothing when the latest menu can't be read (U-02)", async () => {
     const db = fakeDb({ ...ADMIN, tables: { menus: { select: { error: { message: "boom" } } } } });
-    expect(await createMenu(null, form({ friday_date: FAR_FRIDAY, copy: "on" }))).toEqual({
+    expect(await createMenu(null, form({ friday_date: FAR_FRIDAY, copy: "on" }))).toMatchObject({
       ok: false,
       error: { code: "save_failed" },
     });
@@ -53,7 +53,7 @@ describe("createMenu", () => {
 
   it("refuses a Friday that has passed", async () => {
     const db = fakeDb(ADMIN);
-    expect(await createMenu(null, form({ friday_date: "2020-01-03" }))).toEqual({
+    expect(await createMenu(null, form({ friday_date: "2020-01-03" }))).toMatchObject({
       ok: false,
       error: { code: "date_passed" },
     });
@@ -125,7 +125,7 @@ describe("createMenu", () => {
           menu_items: { select: { error: { message: "boom" } } },
         },
       });
-      expect(await run()).toEqual({ ok: false, error: { code: "save_failed" } });
+      expect(await run()).toMatchObject({ ok: false, error: { code: "save_failed" } });
       expect(db.writes()).toEqual([]);
     });
 
@@ -153,7 +153,7 @@ describe("createMenu", () => {
           menu_items: { select: { data: copied }, insert: { error: { message: "boom" } } },
         },
       });
-      expect(await run()).toEqual({ ok: false, error: { code: "copy_failed" } });
+      expect(await run()).toMatchObject({ ok: false, error: { code: "copy_failed" } });
       expect(db.writes().map((w) => [w.table, w.operation])).toEqual([
         ["menus", "insert"],
         ["menu_items", "insert"],
@@ -178,12 +178,24 @@ describe("createMenu", () => {
     });
   });
 
+  it("puts 'already has a menu' next to the date, and keeps the date (U-08)", async () => {
+    fakeDb({
+      ...ADMIN,
+      tables: { menus: { insert: { error: { message: "dup", code: "23505" } } } },
+    });
+    const result = await createMenu(null, form({ friday_date: FAR_FRIDAY }));
+    expect(result?.ok === false && result.error.fieldErrors).toEqual({
+      friday_date: ["menu_exists"],
+    });
+    expect(result?.ok === false && result.error.values).toEqual({ friday_date: FAR_FRIDAY });
+  });
+
   it("says so when the Friday already has a menu", async () => {
     fakeDb({
       ...ADMIN,
       tables: { menus: { insert: { error: { message: "dup", code: "23505" } } } },
     });
-    expect(await createMenu(null, form({ friday_date: FAR_FRIDAY }))).toEqual({
+    expect(await createMenu(null, form({ friday_date: FAR_FRIDAY }))).toMatchObject({
       ok: false,
       error: { code: "menu_exists" },
     });
@@ -191,6 +203,23 @@ describe("createMenu", () => {
 });
 
 describe("saveMenu", () => {
+  it("puts a dish's bad limit next to that dish's limit field, and keeps the form (U-08)", async () => {
+    const OTHER = "1a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+    fakeDb(ADMIN);
+    const f = editor("open", [DISH, OTHER]);
+    f.set(`limit_${OTHER}`, "-3");
+    const result = await saveMenu(MENU, null, f);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_limit" } });
+    expect(result?.ok === false && result.error.fieldErrors).toEqual({
+      [`limit_${OTHER}`]: ["bad_limit"],
+    });
+    expect(result?.ok === false && result.error.values).toMatchObject({
+      dish: [DISH, OTHER],
+      [`limit_${OTHER}`]: "-3",
+      pickup_slots: "12:00–13:00",
+    });
+  });
+
   it("can't open a menu without dishes", async () => {
     const db = fakeDb(ADMIN);
     expect(await saveMenu(MENU, null, editor("open", []))).toMatchObject({
@@ -235,7 +264,7 @@ describe("saveMenu", () => {
       ...ADMIN,
       tables: { ...menuSaved, menu_items: { upsert: { error: { message: "boom" } } } },
     });
-    expect(await saveMenu(MENU, null, editor("open"))).toEqual({
+    expect(await saveMenu(MENU, null, editor("open"))).toMatchObject({
       ok: false,
       error: { code: "items_not_saved" },
     });
@@ -248,7 +277,7 @@ describe("saveMenu", () => {
       ...ADMIN,
       tables: { ...menuSaved, menu_items: { delete: { error: { message: "boom" } } } },
     });
-    expect(await saveMenu(MENU, null, editor("open"))).toEqual({
+    expect(await saveMenu(MENU, null, editor("open"))).toMatchObject({
       ok: false,
       error: { code: "items_not_saved" },
     });
@@ -257,7 +286,7 @@ describe("saveMenu", () => {
 
   it("refreshes nothing when nothing was saved", async () => {
     const db = fakeDb({ ...ADMIN, tables: { menus: { update: { error: { message: "boom" } } } } });
-    expect(await saveMenu(MENU, null, editor("open"))).toEqual({
+    expect(await saveMenu(MENU, null, editor("open"))).toMatchObject({
       ok: false,
       error: { code: "save_failed" },
     });
@@ -268,7 +297,7 @@ describe("saveMenu", () => {
 
   it("touches no dishes when the menu doesn't exist", async () => {
     const db = fakeDb({ ...ADMIN, tables: { menus: { update: { data: [] } } } });
-    expect(await saveMenu(MENU, null, editor("open"))).toEqual({
+    expect(await saveMenu(MENU, null, editor("open"))).toMatchObject({
       ok: false,
       error: { code: "bad_menu" },
     });
@@ -281,14 +310,14 @@ describe("deleteMenu", () => {
   it("deletes nothing when the order count fails or is missing (U-02)", async () => {
     for (const answer of [{ error: { message: "boom" } }, { count: null }]) {
       const db = fakeDb({ ...ADMIN, tables: { orders: { select: answer } } });
-      expect(await deleteMenu(MENU)).toEqual({ ok: false, error: { code: "delete_failed" } });
+      expect(await deleteMenu(MENU)).toMatchObject({ ok: false, error: { code: "delete_failed" } });
       expect(db.writes()).toEqual([]);
     }
   });
 
   it("can't delete a menu with orders", async () => {
     const db = fakeDb({ ...ADMIN, tables: { orders: { select: { count: 2 } } } });
-    expect(await deleteMenu(MENU)).toEqual({ ok: false, error: { code: "menu_has_orders" } });
+    expect(await deleteMenu(MENU)).toMatchObject({ ok: false, error: { code: "menu_has_orders" } });
     expect(db.writes()).toEqual([]);
   });
 

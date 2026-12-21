@@ -2,11 +2,12 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { invalid, type ActionResult } from "@/core/action-result";
+import { formValues, invalid, keepValues, type ActionResult } from "@/core/action-result";
 import {
   DISH_ERRORS,
   dishFormFields,
   dishFormSchema,
+  dishInputName,
   dishIdSchema,
   existingDishIdSchema,
   type DishError,
@@ -27,10 +28,15 @@ export async function saveDish(
   const id = dishIdSchema.safeParse(dishId);
   if (!id.success) return invalid(id.error, DISH_ERRORS, "bad_dish");
   const parsed = dishFormSchema.safeParse(dishFormFields(form));
-  if (!parsed.success) return invalid(parsed.error, DISH_ERRORS, "save_failed");
+  if (!parsed.success) {
+    return keepValues(
+      invalid(parsed.error, DISH_ERRORS, "save_failed", dishInputName),
+      formValues(form),
+    );
+  }
 
   const result = await dishes.saveDish(supabase, id.data, parsed.data);
-  if (!result.ok) return result;
+  if (!result.ok) return keepValues(result, formValues(form));
 
   updateTag("menu");
   revalidatePath("/admin", "layout");

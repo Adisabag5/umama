@@ -40,7 +40,7 @@ export async function saveDish(
   // the browser says the photo was before is never trusted.
   const photo = input.photo_url;
   if (photo && !ownDishPhotoName(photo)) {
-    if (!dishId) return fail("bad_photo");
+    if (!dishId) return fail("bad_photo", { photo_url: ["bad_photo"] });
     const { data: stored, error: storedError } = await supabase
       .from("dishes")
       .select("photo_url")
@@ -50,7 +50,7 @@ export async function saveDish(
       logFailure("saveDish.photo", storedError);
       return fail("save_failed");
     }
-    if (stored?.photo_url !== photo) return fail("bad_photo");
+    if (stored?.photo_url !== photo) return fail("bad_photo", { photo_url: ["bad_photo"] });
   }
 
   const row = {

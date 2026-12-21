@@ -90,6 +90,17 @@ export const menuFormSchema = z
   .refine((m) => m.status !== "open" || m.dishes.length > 0, "open_without_dishes");
 export type MenuFormData = z.output<typeof menuFormSchema>;
 
+// The form input behind a schema path: "dishes.2.portion_limit" is the limit
+// field of the third ticked dish (`dishIds`, in the order the form sent them).
+export function menuInputName(path: string, dishIds: readonly string[]): string {
+  const m = /^dishes\.(\d+)\.(\w+)$/.exec(path);
+  if (!m) return path;
+  const id = dishIds[Number(m[1])] ?? "";
+  if (m[2] === "price_agorot") return `price_${id}`;
+  if (m[2] === "portion_limit") return `limit_${id}`;
+  return "dish";
+}
+
 export function menuFormFields(form: FormData): Record<keyof MenuFormData, unknown> {
   return {
     order_deadline: form.get("order_deadline"),

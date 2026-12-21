@@ -54,6 +54,11 @@ export type DishFormData = z.output<typeof dishFormSchema>;
 export const dishIdSchema = adminId("bad_dish").nullable();
 export const existingDishIdSchema = adminId("bad_dish");
 
+// The form input behind a schema path (for field errors).
+export function dishInputName(path: string): string {
+  return path === "price_agorot" ? "price" : path;
+}
+
 // The fields of a FormData the dish form sends.
 export function dishFormFields(form: FormData): Record<keyof DishFormData, unknown> {
   return {
