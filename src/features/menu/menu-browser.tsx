@@ -248,9 +248,15 @@ export function MenuBrowser({
           lines={lines}
           t={t}
           onClose={() => setSheetOpen(false)}
-          onPlaced={() => setCart({})}
+          // Empty the cart only if it is still the cart that was ordered.
+          onPlaced={(sent) => setCart((c) => (sameCart(c, sent) ? {} : c))}
         />
       )}
     </>
   );
+}
+
+function sameCart(a: Record<string, number>, b: Record<string, number>): boolean {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
 }

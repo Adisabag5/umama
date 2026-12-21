@@ -66,6 +66,33 @@ export const placeOrderSchema = z.object(
 );
 
 export type PlaceOrderInput = z.input<typeof placeOrderSchema>;
+
+// The order form's FormData as the schema's input. Each cart line is a pair
+// of hidden fields, `dish` and `quantity`, in the same order.
+export function placeOrderFields(form: FormData): PlaceOrderInput {
+  const quantities = form.getAll("quantity");
+  return {
+    website: form.get("website"),
+    lang: form.get("lang"),
+    name: form.get("name"),
+    phone: form.get("phone"),
+    notes: form.get("notes"),
+    menuId: form.get("menuId"),
+    pickupSlot: form.get("pickupSlot"),
+    items: form.getAll("dish").map((dishId, i) => ({
+      dishId,
+      quantity: typeof quantities[i] === "string" ? Number(quantities[i]) : NaN,
+    })),
+  };
+}
+
+// The cart lines a form sent: dish id → quantity.
+export function submittedCart(form: FormData): Record<string, number> {
+  const quantities = form.getAll("quantity");
+  return Object.fromEntries(
+    form.getAll("dish").map((d, i) => [typeof d === "string" ? d : "", Number(quantities[i])]),
+  );
+}
 export type PlaceOrderData = z.output<typeof placeOrderSchema>;
 
 // What the client sees once the order is saved.

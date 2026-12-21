@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
+import { placeOrder } from "./actions";
 import { MenuBrowser, type MenuDish } from "./menu-browser";
 
 // The order form is tested on its own (order-sheet.test.tsx).
@@ -120,5 +121,23 @@ describe("MenuBrowser", () => {
     await user.click(screen.getByRole("button", { name: /Your order/ }));
     expect(screen.getByRole("heading", { name: "Your order" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send order · ₪45" })).toBeInTheDocument();
+  });
+
+  it("empties the cart once the order is placed, and shows the confirmation (U-12)", async () => {
+    vi.mocked(placeOrder).mockResolvedValueOnce({
+      ok: true,
+      data: { number: 9, totalAgorot: 4500, whatsappUrl: null },
+    });
+    const user = userEvent.setup();
+    renderMenu([dish("Chicken")]);
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: /Your order/ }));
+    await user.type(screen.getByLabelText("Name"), "Dana");
+    await user.type(screen.getByLabelText("Mobile phone"), "050-123-4567");
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+
+    expect(await screen.findByText(en.order.successTitle)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: en.order.back }));
+    expect(screen.queryByRole("button", { name: /Your order/ })).not.toBeInTheDocument();
   });
 });

@@ -29,7 +29,7 @@ const file = (name: string) => new File(["x"], name, { type: "image/jpeg" });
 const photoUrl = () =>
   (document.getElementsByName("photo_url")[0] as HTMLInputElement | undefined)?.value;
 
-async function setup() {
+function setup() {
   const user = userEvent.setup();
   const view = render(<DishForm dish={null} supabaseConfig={config} />);
   return { user, ...view };
@@ -43,7 +43,7 @@ beforeEach(() => {
 describe("PhotoInput races (U-09)", () => {
   it("can't save while a photo uploads; uses the photo once it arrives", async () => {
     const uploads = slowUploads();
-    const { user } = await setup();
+    const { user } = setup();
     await user.upload(screen.getByLabelText("העלאת תמונה"), file("a.jpg"));
 
     expect(screen.getByRole("status")).toHaveTextContent("מעלה…");
@@ -59,7 +59,7 @@ describe("PhotoInput races (U-09)", () => {
 
   it("a late upload never brings back a photo that was removed, and its file is discarded", async () => {
     const uploads = slowUploads();
-    const { user } = await setup();
+    const { user } = setup();
     await user.upload(screen.getByLabelText("העלאת תמונה"), file("a.jpg"));
     await user.click(screen.getByRole("button", { name: "ביטול ההעלאה" }));
     expect(screen.getByRole("button", { name: "הוספת המנה" })).toBeEnabled();
@@ -74,7 +74,7 @@ describe("PhotoInput races (U-09)", () => {
 
   it("replacing: only the newest upload counts", async () => {
     const uploads = slowUploads();
-    const { user } = await setup();
+    const { user } = setup();
     await user.upload(screen.getByLabelText("העלאת תמונה"), file("a.jpg"));
     await user.click(screen.getByRole("button", { name: "ביטול ההעלאה" }));
     await user.upload(screen.getByLabelText("העלאת תמונה"), file("b.jpg"));
@@ -87,7 +87,7 @@ describe("PhotoInput races (U-09)", () => {
 
   it("a failed upload says so and lets the form save", async () => {
     const uploads = slowUploads();
-    const { user } = await setup();
+    const { user } = setup();
     await user.upload(screen.getByLabelText("העלאת תמונה"), file("a.jpg"));
     uploads[0]!.reject(new Error("network"));
     expect(await screen.findByRole("alert")).toHaveTextContent("ההעלאה לא הצליחה");
@@ -97,7 +97,7 @@ describe("PhotoInput races (U-09)", () => {
 
   it("leaving the page during an upload discards it without touching the closed form", async () => {
     const uploads = slowUploads();
-    const { user, unmount } = await setup();
+    const { user, unmount } = setup();
     await user.upload(screen.getByLabelText("העלאת תמונה"), file("a.jpg"));
     unmount();
     uploads[0]!.resolve(`${BUCKET}a.jpg`);

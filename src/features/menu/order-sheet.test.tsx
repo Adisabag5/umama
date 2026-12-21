@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
@@ -36,6 +36,23 @@ async function fillIn(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Mobile phone"), "050-123-4567");
 }
 
+// The fields of the last form sent to the action.
+function sentFields() {
+  const form = placeOrderMock.mock.lastCall?.[1];
+  return form ? [...form.entries()] : [];
+}
+
+// An answer the test sends when it wants.
+function slowAnswer() {
+  let answer: (r: Awaited<ReturnType<typeof placeOrder>>) => void = () => {};
+  placeOrderMock.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+  return (r: Awaited<ReturnType<typeof placeOrder>>) =>
+    act(async () => {
+      answer(r);
+      await Promise.resolve();
+    });
+}
+
 beforeEach(() => {
   placeOrderMock.mockReset();
 });
@@ -69,20 +86,21 @@ describe("OrderSheet", () => {
     await user.type(screen.getByLabelText("Notes (optional)"), "No nuts");
     await user.click(screen.getByRole("button", { name: /Send order/ }));
 
-    expect(placeOrderMock).toHaveBeenCalledWith({
-      lang: "en",
-      menuId: "menu-id",
-      name: "Dana",
-      phone: "050-123-4567",
-      pickupSlot: "13:00–14:00",
-      notes: "No nuts",
-      website: "",
-      items: [
-        { dishId: "chicken-id", quantity: 2 },
-        { dishId: "rice-id", quantity: 1 },
-      ],
-    });
-    expect(onPlaced).toHaveBeenCalled();
+    // The form action gets the form; no field carries a price.
+    expect(sentFields()).toEqual([
+      ["lang", "en"],
+      ["menuId", "menu-id"],
+      ["dish", "chicken-id"],
+      ["quantity", "2"],
+      ["dish", "rice-id"],
+      ["quantity", "1"],
+      ["name", "Dana"],
+      ["phone", "050-123-4567"],
+      ["pickupSlot", "13:00–14:00"],
+      ["notes", "No nuts"],
+      ["website", ""],
+    ]);
+    expect(onPlaced).toHaveBeenCalledWith({ "chicken-id": 2, "rice-id": 1 });
     expect(await screen.findByText(en.order.successTitle)).toBeInTheDocument();
     expect(screen.getByText(/Order #7/)).toHaveTextContent("Order #7 · ₪105");
     expect(screen.getByRole("link", { name: en.order.sendWhatsApp })).toHaveAttribute(
@@ -100,9 +118,7 @@ describe("OrderSheet", () => {
     renderSheet(["12:00–13:00"]);
     await fillIn(user);
     await user.click(screen.getByRole("button", { name: /Send order/ }));
-    expect(placeOrderMock).toHaveBeenCalledWith(
-      expect.objectContaining({ pickupSlot: "12:00–13:00" }),
-    );
+    expect(sentFields()).toContainEqual(["pickupSlot", "12:00–13:00"]);
     expect(await screen.findByText(en.order.noWhatsApp)).toBeInTheDocument();
   });
 
@@ -122,5 +138,55 @@ describe("OrderSheet", () => {
     const { onClose } = renderSheet();
     await user.click(screen.getByRole("button", { name: en.order.back }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  describe("while sending (U-12)", () => {
+    it("can't be sent twice or closed; shows it is sending", async () => {
+      const user = userEvent.setup();
+      const answer = slowAnswer();
+      const { onClose } = renderSheet(["12:00–13:00"]);
+      await fillIn(user);
+      await user.click(screen.getByRole("button", { name: /Send order/ }));
+
+      const sending = await screen.findByRole("button", { name: en.order.sending });
+      expect(sending).toBeDisabled();
+      await user.type(screen.getByLabelText("Name"), "{Enter}");
+      expect(placeOrderMock).toHaveBeenCalledTimes(1);
+      const back = screen.getByRole("button", { name: en.order.back });
+      expect(back).toBeDisabled();
+      await user.click(back);
+      expect(onClose).not.toHaveBeenCalled();
+
+      await answer({ ok: true, data: { number: 3, totalAgorot: 10500, whatsappUrl: null } });
+      expect(await screen.findByText(en.order.successTitle)).toBeInTheDocument();
+    });
+
+    it("after a failure keeps the form, can be closed, and can be sent again", async () => {
+      const user = userEvent.setup();
+      const answer = slowAnswer();
+      const { onClose, onPlaced } = renderSheet(["12:00–13:00"]);
+      await fillIn(user);
+      await user.click(screen.getByRole("button", { name: /Send order/ }));
+      await answer({ ok: false, error: { code: "server_error" } });
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(en.order.errors.server_error);
+      expect(screen.getByLabelText("Name")).toHaveValue("Dana");
+      expect(screen.getByLabelText("Mobile phone")).toHaveValue("050-123-4567");
+      expect(screen.getByRole("radio", { name: "12:00–13:00" })).toBeChecked();
+      expect(onPlaced).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: en.order.back })).toBeEnabled();
+
+      placeOrderMock.mockResolvedValueOnce({
+        ok: true,
+        data: { number: 4, totalAgorot: 10500, whatsappUrl: null },
+      });
+      await user.click(screen.getByRole("button", { name: /Send order/ }));
+      expect(await screen.findByText(en.order.successTitle)).toBeInTheDocument();
+      expect(placeOrderMock).toHaveBeenCalledTimes(2);
+      expect(onPlaced).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole("button", { name: en.order.back }));
+      expect(onClose).toHaveBeenCalled();
+    });
   });
 });

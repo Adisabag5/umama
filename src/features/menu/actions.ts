@@ -4,10 +4,10 @@ import { revalidateTag } from "next/cache";
 import { invalidCode, type ActionResult } from "@/core/action-result";
 import {
   PLACE_ORDER_ERRORS,
+  placeOrderFields,
   placeOrderSchema,
   type PlacedOrder,
   type PlaceOrderError,
-  type PlaceOrderInput,
 } from "@/core/schemas/place-order";
 import { placeOrder as saveOrder } from "@/server/orders/place-order";
 
@@ -16,8 +16,12 @@ export type PlaceOrderResult = ActionResult<PlacedOrder, PlaceOrderError>;
 // The public order form. Anyone can call a server action, so the input is
 // checked here (core/schemas/place-order.ts) and prices are never taken from
 // the browser: place_order() in the database works them out. No sign-in.
-export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
-  const parsed = placeOrderSchema.safeParse(input);
+// A form action (useActionState): the previous result is not used.
+export async function placeOrder(
+  _previous: PlaceOrderResult | null,
+  form: FormData,
+): Promise<PlaceOrderResult> {
+  const parsed = placeOrderSchema.safeParse(placeOrderFields(form));
   if (!parsed.success) return invalidCode(parsed.error, PLACE_ORDER_ERRORS, "invalid_order");
 
   const result = await saveOrder(parsed.data);

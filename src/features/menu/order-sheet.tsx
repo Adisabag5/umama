@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useActionState, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { formatPrice } from "@/core/format";
+import { submittedCart } from "@/core/schemas/place-order";
 import { placeOrder, type PlaceOrderResult } from "./actions";
 import { Sheet } from "./sheet";
 
@@ -20,46 +21,33 @@ type Props = {
   lines: CartLine[];
   t: Dictionary["order"];
   onClose: () => void;
-  onPlaced: () => void; // the order is saved: empty the cart
+  // The order is saved: `sent` is the cart it was placed with (dish → quantity).
+  onPlaced: (sent: Record<string, number>) => void;
 };
 
 const field =
   "w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-base placeholder:text-ink-muted/70 focus:border-accent focus:outline-none";
 
 // The order form over the whole screen, then the confirmation with the
-// WhatsApp button.
+// WhatsApp button. A <form action> with useActionState (U-12): while it sends,
+// it can't be sent again or closed, so the answer always lands here.
 export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPlaced }: Props) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [pickupSlot, setPickupSlot] = useState(pickupSlots.length === 1 ? pickupSlots[0] : "");
   const [notes, setNotes] = useState("");
   const [website, setWebsite] = useState(""); // trap field, see actions.ts
-  const [result, setResult] = useState<PlaceOrderResult | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [result, action, pending] = useActionState(
+    async (previous: PlaceOrderResult | null, form: FormData): Promise<PlaceOrderResult> => {
+      if (!form.get("pickupSlot")) return { ok: false, error: { code: "bad_pickup_slot" } };
+      const r = await placeOrder(previous, form);
+      if (r.ok) onPlaced(submittedCart(form));
+      return r;
+    },
+    null,
+  );
 
   const total = lines.reduce((sum, l) => sum + l.quantity * l.priceAgorot, 0);
-
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!pickupSlot) {
-      setResult({ ok: false, error: { code: "bad_pickup_slot" } });
-      return;
-    }
-    startTransition(async () => {
-      const r = await placeOrder({
-        lang,
-        menuId,
-        name,
-        phone,
-        pickupSlot,
-        notes,
-        website,
-        items: lines.map((l) => ({ dishId: l.dishId, quantity: l.quantity })),
-      });
-      setResult(r);
-      if (r.ok) onPlaced();
-    });
-  }
 
   if (result?.ok) {
     return (
@@ -100,16 +88,29 @@ export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPla
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg px-2 py-1 text-sm text-ink-muted hover:bg-surface-soft"
+          disabled={pending}
+          className="rounded-lg px-2 py-1 text-sm text-ink-muted hover:bg-surface-soft disabled:opacity-50"
         >
           {t.back}
         </button>
       </div>
 
       <form
-        onSubmit={submit}
+        action={action}
+        onSubmit={(e) => {
+          // Enter in a field submits too: never twice at once.
+          if (pending) e.preventDefault();
+        }}
         className="no-scrollbar mt-4 flex flex-1 flex-col gap-4 overflow-y-auto pb-4"
       >
+        <input type="hidden" name="lang" value={lang} />
+        <input type="hidden" name="menuId" value={menuId} />
+        {lines.map((l) => (
+          <span key={l.dishId} hidden>
+            <input type="hidden" name="dish" value={l.dishId} />
+            <input type="hidden" name="quantity" value={l.quantity} />
+          </span>
+        ))}
         <ul className="rounded-2xl border border-line bg-surface p-4 text-sm">
           {lines.map((l) => (
             <li key={l.dishId} className="flex justify-between gap-3 py-1">
@@ -128,6 +129,7 @@ export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPla
         <label className="flex flex-col gap-1.5 text-sm">
           {t.name}
           <input
+            name="name"
             required
             minLength={2}
             maxLength={60}
@@ -142,6 +144,7 @@ export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPla
         <label className="flex flex-col gap-1.5 text-sm">
           {t.phone}
           <input
+            name="phone"
             required
             type="tel"
             inputMode="tel"
@@ -164,7 +167,7 @@ export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPla
               >
                 <input
                   type="radio"
-                  name="pickup"
+                  name="pickupSlot"
                   value={slot}
                   checked={pickupSlot === slot}
                   onChange={() => setPickupSlot(slot)}
@@ -179,6 +182,7 @@ export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPla
         <label className="flex flex-col gap-1.5 text-sm">
           {t.notes}
           <textarea
+            name="notes"
             rows={2}
             maxLength={500}
             value={notes}

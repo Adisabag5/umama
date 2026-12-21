@@ -24,6 +24,20 @@ const saved = {
   items: [{ name_he: "עוף", name_en: "Chicken", quantity: 2, unit_price_agorot: 4500 }],
 };
 
+// The order as the order form sends it (hidden dish/quantity pairs).
+function orderForm(o: Record<string, unknown>): FormData {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(o)) {
+    if (key === "items") {
+      for (const item of value as { dishId: string; quantity: number }[]) {
+        form.append("dish", item.dishId);
+        form.append("quantity", String(item.quantity));
+      }
+    } else form.append(key, String(value));
+  }
+  return form;
+}
+
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -31,7 +45,7 @@ beforeEach(() => {
 describe("placeOrder", () => {
   it("saves nothing when the form is wrong", async () => {
     const db = fakeDb();
-    expect(await placeOrder({ ...order, phone: "123" })).toEqual({
+    expect(await placeOrder(null, orderForm({ ...order, phone: "123" }))).toEqual({
       ok: false,
       error: { code: "invalid_phone" },
     });
@@ -41,7 +55,7 @@ describe("placeOrder", () => {
   it("saves nothing for a bot that filled the trap field", async () => {
     const db = fakeDb();
     // toEqual, not toMatchObject: the reply must not name the trap field.
-    expect(await placeOrder({ ...order, website: "http://spam" })).toEqual({
+    expect(await placeOrder(null, orderForm({ ...order, website: "http://spam" }))).toEqual({
       ok: false,
       error: { code: "invalid_order" },
     });
@@ -53,7 +67,7 @@ describe("placeOrder", () => {
       rpc: { place_order: { data: saved } },
       tables: { menus: { select: { data: { friday_date: "2026-12-18" } } } },
     });
-    const result = await placeOrder({ ...order, total: 1 } as typeof order);
+    const result = await placeOrder(null, orderForm({ ...order, total: 1 }));
     expect(db.rpcCalls).toEqual([
       {
         name: "place_order",
@@ -85,7 +99,7 @@ describe("placeOrder", () => {
     ["something unexpected", "server_error"],
   ])("turns the database's %s into %s", async (message, code) => {
     fakeDb({ rpc: { place_order: { error: { message } } } });
-    expect(await placeOrder(order)).toEqual({ ok: false, error: { code } });
+    expect(await placeOrder(null, orderForm(order))).toEqual({ ok: false, error: { code } });
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 
@@ -97,13 +111,16 @@ describe("placeOrder", () => {
         },
       },
     });
-    expect(await placeOrder(order)).toEqual({ ok: false, error: { code: "server_error" } });
+    expect(await placeOrder(null, orderForm(order))).toEqual({
+      ok: false,
+      error: { code: "server_error" },
+    });
   });
 
   it("logs only an operation and a code when the order fails — no name, phone or notes (U-10)", async () => {
     const leaky = `new row for client Dana, phone +972501234567, notes no nuts`;
     fakeDb({ rpc: { place_order: { error: { message: leaky, code: "23514" } } } });
-    expect(await placeOrder({ ...order, notes: "no nuts" })).toEqual({
+    expect(await placeOrder(null, orderForm({ ...order, notes: "no nuts" }))).toEqual({
       ok: false,
       error: { code: "server_error" },
     });
@@ -119,7 +136,10 @@ describe("placeOrder", () => {
   it("logs no exception text when Supabase can't be reached (U-10)", async () => {
     const db = fakeDb();
     db.client.rpc.mockImplementationOnce(() => Promise.reject(new Error("fetch failed for Dana")));
-    expect(await placeOrder(order)).toEqual({ ok: false, error: { code: "server_error" } });
+    expect(await placeOrder(null, orderForm(order))).toEqual({
+      ok: false,
+      error: { code: "server_error" },
+    });
     expect(vi.mocked(console.error).mock.calls).toEqual([
       ['{"level":"error","operation":"placeOrder","code":"unreachable"}'],
     ]);
