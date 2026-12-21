@@ -1,0 +1,73 @@
+# CI (TO-3): every pull request and every push to main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, format, types, tests, build, audit
+    runs-on: ubuntu-latest
+    env:
+      # The build prerenders the public menu page, so it reads a real
+      # Supabase project. These must point at the TEST project once it
+      # exists (CA-13). Repository variables, not secrets: the address and
+      # the publishable key are public by design.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      # The build only checks that a secret key is set; it never uses it.
+      # Never put the production secret key here.
+      SUPABASE_SECRET_KEY: not-used-by-the-build
+      NEXT_PUBLIC_WHATSAPP_NUMBER: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version from package.json#packageManager
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm audit
+
+  e2e:
+    name: Playwright (production build)
+    needs: check
+    # Skipped until there is a separate test Supabase project: the journeys
+    # sign in and place orders, which must never touch production data.
+    # To turn it on: create the project, add its settings as the secrets
+    # below, and set the repository variable E2E_TEST_DATABASE to "yes".
+    if: vars.E2E_TEST_DATABASE == 'yes'
+    runs-on: ubuntu-latest
+    env:
+      E2E_TEST_DATABASE: "yes"
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.TEST_SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SECRET_KEY: ${{ secrets.TEST_SUPABASE_SECRET_KEY }}
+      NEXT_PUBLIC_WHATSAPP_NUMBER: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
