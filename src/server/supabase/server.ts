@@ -32,3 +32,7 @@ export async function serverSupabase() {
     },
   );
 }
+
+// The result of a database function (rpc). The client has no generated
+// database types, so the data is `unknown` until the caller checks it.
+export type RpcResult = { data: unknown; error: { message: string } | null };

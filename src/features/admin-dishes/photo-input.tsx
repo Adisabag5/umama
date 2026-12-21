@@ -68,7 +68,7 @@ export function PhotoInput({
             className="sr-only"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) upload(f);
+              if (f) void upload(f); // upload() shows its own errors
             }}
           />
         </label>

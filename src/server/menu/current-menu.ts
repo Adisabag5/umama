@@ -4,6 +4,7 @@ import type { DishRow, MenuItemRow, MenuRow } from "@/core/db-types";
 import { israelToday } from "@/core/kitchen-time";
 import { DISH_CATEGORIES, type CurrentMenu } from "@/core/menu";
 import { publicSupabase } from "@/server/supabase/public";
+import type { RpcResult } from "@/server/supabase/server";
 
 type ItemWithDish = Pick<MenuItemRow, "price_agorot" | "sort_order"> & {
   dishes: DishRow;
@@ -51,10 +52,9 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
   // lookup fails the menu still shows, without "sold out" marks; the order
   // itself is always checked against the limits.
   const portionsLeft = new Map<string, number>();
-  const { data: left, error: leftError } = await supabase.rpc(
-    "menu_portions_left",
-    { p_menu_id: menu.id },
-  );
+  const { data: left, error: leftError } = (await supabase.rpc("menu_portions_left", {
+    p_menu_id: menu.id,
+  })) as RpcResult;
   if (leftError) console.error("Loading portions left failed:", leftError.message);
   for (const row of (left ?? []) as { dish_id: string; portions_left: number }[]) {
     portionsLeft.set(row.dish_id, row.portions_left);

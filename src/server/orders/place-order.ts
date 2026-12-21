@@ -4,6 +4,7 @@ import type { PlacedOrder, PlaceOrderData, PlaceOrderError } from "@/core/schema
 import { orderMessage, whatsappLink, type SavedOrder } from "@/core/whatsapp";
 import { env } from "@/server/env";
 import { adminSupabase } from "@/server/supabase/admin";
+import type { RpcResult } from "@/server/supabase/server";
 
 // Error codes raised by place_order() in supabase/migrations/0002.
 const DB_ERRORS: Record<string, PlaceOrderError> = {
@@ -34,7 +35,7 @@ export async function placeOrder(
       p_pickup_slot: pickupSlot,
       p_notes: notes,
       p_items: items.map((i) => ({ dish_id: i.dishId, quantity: i.quantity })),
-    }));
+    }) as RpcResult);
   } catch (e) {
     // e.g. Supabase can't be reached: the client sees a gentle error, Adi a log.
     console.error("place_order could not run:", e instanceof Error ? e.message : e);
@@ -44,6 +45,10 @@ export async function placeOrder(
     const known = DB_ERRORS[error.message];
     if (!known) console.error("place_order failed:", error.message);
     return fail(known ?? "server_error");
+  }
+  if (!data) {
+    console.error("place_order returned nothing");
+    return fail("server_error");
   }
   const order = data as SavedOrder;
 

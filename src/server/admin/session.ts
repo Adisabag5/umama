@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { serverSupabase } from "@/server/supabase/server";
+import { serverSupabase, type RpcResult } from "@/server/supabase/server";
 
 // Every admin page, admin action and server/admin operation starts with this.
 // It returns Supabase as Adi, or sends anyone else to the sign-in page.
@@ -15,7 +15,7 @@ export const requireAdmin = cache(async () => {
   } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
 
-  const { data: isAdmin, error } = await supabase.rpc("is_admin");
+  const { data: isAdmin, error } = (await supabase.rpc("is_admin")) as RpcResult;
   if (error || isAdmin !== true) {
     await supabase.auth.signOut();
     redirect("/admin/login?error=not_admin");

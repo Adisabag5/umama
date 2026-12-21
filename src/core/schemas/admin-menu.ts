@@ -41,7 +41,10 @@ export function newMenuFields(form: FormData): Record<keyof NewMenuData, unknown
 
 // One dish on the menu, as the editor sends it.
 const menuDishSchema = z.object({
-  dish_id: z.unknown().transform(String).pipe(adminId("bad_dish")),
+  dish_id: z
+    .unknown()
+    .transform((v) => (typeof v === "string" ? v : ""))
+    .pipe(adminId("bad_dish")),
   price_agorot: formText(10).transform((v, ctx) => {
     const agorot = shekelsToAgorot(v);
     if (Number.isNaN(agorot)) {
@@ -92,7 +95,7 @@ export function menuFormFields(form: FormData): Record<keyof MenuFormData, unkno
     pickup_slots: form.get("pickup_slots"),
     status: form.get("status"),
     dishes: form.getAll("dish").map((id) => {
-      const dishId = String(id);
+      const dishId = typeof id === "string" ? id : "";
       return {
         dish_id: dishId,
         price_agorot: form.get(`price_${dishId}`),
