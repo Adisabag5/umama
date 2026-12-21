@@ -30,12 +30,16 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   language (2026-12-21).
 - **DA-4:** `next.config.ts` reads `NEXT_PUBLIC_SUPABASE_URL` itself (image host for dish
   photos): it loads before the app and can't import `server/env.ts` (2026-12-21).
-- **CA-13 — Needs Adi:** there is one Supabase project (production). The launch plan says
-  Vercel Preview gets the same four settings, which would give previews production
-  keys and data. Don't connect Preview until a separate test project exists (2026-12-21).
-- **§7 e2e and persistence tests:** wait for that test project. `pnpm e2e` refuses to run
-  unless `E2E_TEST_DATABASE=yes`; the CI e2e job is skipped until the repository variable
-  `E2E_TEST_DATABASE` is `yes` (2026-12-21).
+- **CA-13 — Needs Adi:** there is one Supabase project (production). CI no longer uses
+  it: builds and browser tests run on a throwaway stack (`supabase/test-db/stack.sh`,
+  Postgres + PostgREST from the migrations), and CI is given no Supabase settings.
+  Vercel Preview still has no safe database: don't give it the production settings; it
+  needs a separate test Supabase project (2026-12-21).
+- **§7 e2e:** `pnpm e2e` runs only against a database carrying the test marker
+  (`e2e/check-test-database.mjs`), never `.env.local`. The throwaway stack has no Supabase
+  Auth or Storage, so journeys that sign in (the admin) or upload wait for a test
+  Supabase project; signed-out pages, the public menu and ordering can be tested now
+  (2026-12-21).
 - **CA-6:** no backup has been restored and checked yet. Do it before launch (2026-12-21).
 - **CA-3:** no shared-store rate limits. Sign-in relies on Supabase Auth's own limits;
   orders are limited by `place_order()` to 3 per phone per hour (not per visitor)
@@ -183,5 +187,6 @@ pnpm check      # lint + format:check + typecheck + test + build (run before "do
 pnpm test       # Vitest (Supabase is faked; the network is blocked)
 pnpm format     # Prettier
 pnpm test:db    # database tests on a throwaway local Postgres (Docker)
-pnpm e2e        # Playwright — only against a test Supabase project (see Exceptions)
+pnpm e2e        # Playwright — only against a marked test database, e.g.:
+                # eval "$(supabase/test-db/stack.sh up | sed 's/^/export /')" && pnpm e2e
 ```

@@ -1,16 +1,15 @@
+import { execFileSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
 
-// End-to-end tests run against a production build (`pnpm build && pnpm start`).
+// End-to-end tests run against a production build (`pnpm build && pnpm start`)
+// that uses a throwaway test database — never production (U-03, CA-13, TE-3).
 //
-// They need their own Supabase project with test data (TE-3, CA-13): the
-// one in .env.local is production, and the journeys sign in and place orders.
-// Until that test project exists, `pnpm e2e` refuses to run unless
-// E2E_TEST_DATABASE=yes says the settings point at a test project.
-if (process.env.E2E_TEST_DATABASE !== "yes") {
-  throw new Error(
-    "E2E tests need a separate test Supabase project. Point the settings at it and set E2E_TEST_DATABASE=yes (see CLAUDE.md, Exceptions).",
-  );
-}
+// Before anything starts, e2e/check-test-database.mjs checks that the Supabase
+// settings in the environment answer with the test-database marker, and stops
+// otherwise. The settings must come from the environment (supabase/test-db/
+// stack.sh up prints them); the server below gets exactly those, so nothing
+// falls back to .env.local (production).
+execFileSync(process.execPath, ["e2e/check-test-database.mjs"], { stdio: "inherit" });
 
 const PORT = 3100;
 const baseURL = `http://localhost:${PORT}`;
@@ -29,7 +28,14 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm start --port ${PORT}`,
     url: `${baseURL}/he`,
-    reuseExistingServer: !process.env.CI,
+    // Always a fresh server: one already running could be using production.
+    reuseExistingServer: false,
     timeout: 180_000,
+    env: {
+      NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
+      SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY ?? "",
+      NEXT_PUBLIC_WHATSAPP_NUMBER: "",
+    },
   },
 });

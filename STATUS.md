@@ -29,7 +29,6 @@ fits no standard folder, reads `process.env` and Supabase directly, and can't im
 
 - A separate test Supabase project (blocks e2e tests and safe Vercel Preview, CA-13).
   Until then, don't give Vercel Preview the production keys.
-- Repository variables for CI: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 - Recipes/ingredients data model for the shopping list (blocks the shopping list).
 - Connect Vercel and choose a domain (launch).
 

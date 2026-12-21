@@ -23,5 +23,7 @@ in number order.
 
 ```bash
 pnpm check   # lint, format check, types, tests, production build
-pnpm e2e     # Playwright — only against a separate test Supabase project
+pnpm test:db # database tests on a throwaway local Postgres (needs Docker)
+pnpm e2e     # Playwright — only against a marked test database:
+             # eval "$(supabase/test-db/stack.sh up | sed 's/^/export /')" && pnpm e2e
 ```
