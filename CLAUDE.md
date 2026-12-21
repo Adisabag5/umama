@@ -71,7 +71,8 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   layout, Hebrew, no locale; `(panel)/` the signed-in pages).
 - `src/features/` — `menu` (menu, cart, order form, `placeOrder`), `admin-auth`,
   `admin-orders`, `admin-menus`, `admin-dishes`. Each `actions.ts` holds the Server Actions.
-- `src/server/` — `env.ts` (settings, checked with Zod), `supabase/` (clients and the
+- `src/server/` — `env.ts` (settings, checked with Zod; the secret key only when the admin
+  client needs it and at server start, never at build), `supabase/` (clients and the
   proxy's session refresh), `menu/current-menu.ts` (`getCurrentMenu()`, cached ~1 minute,
   tag `menu`), `orders/place-order.ts`, `admin/` (`requireAdmin()` and the admin's reads
   and writes).
@@ -131,7 +132,9 @@ After launch: client history, inventory, expenses and weekly profit.
   checks limits); never insert into `orders` directly from app code.
 - Admin access (0003): a signed-in user listed in `admins` may read and change every
   table through `serverSupabase()` (the user's own session; RLS checks `is_admin()`).
-  Every admin page, action and `server/admin` function calls `requireAdmin()`; the proxy
+  Every admin page and admin read calls `requireAdmin()`. Every admin action calls it
+  first (before reading the form) and passes the verified client (`AdminSupabase`) to the
+  `server/admin` write, which can't be called without one — one check per save. The proxy
   also sends signed-out visitors to `/admin/login`. A dish can be deleted only if it was
   never ordered (it is taken off menus first); an ordered dish can only be hidden. Admin
   saves call `updateTag("menu")` so the public page updates now.

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { ORDER_STATUSES } from "@/core/menu";
-import { orderStatusLabel } from "@/i18n/admin-he";
+import { adminNoticeText, orderStatusLabel } from "@/i18n/admin-he";
 import type { OrderStatus } from "@/core/db-types";
 import { setOrderStatus } from "./actions";
 
@@ -39,7 +39,9 @@ export function OrderStatusSelect({ orderId, status }: { orderId: string; status
           </option>
         ))}
       </select>
-      {failed && <span className="text-xs text-accent-soft-ink">לא נשמר, נסו שוב</span>}
+      {failed && (
+        <span className="text-xs text-accent-soft-ink">{adminNoticeText.statusNotSaved}</span>
+      )}
     </label>
   );
 }

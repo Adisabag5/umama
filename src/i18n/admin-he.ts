@@ -56,6 +56,12 @@ export const menuErrorText: Record<MenuError, string> = {
   menu_has_orders: "יש הזמנות בתפריט הזה, אז אי אפשר למחוק אותו. אפשר לסגור אותו.",
 };
 
+// Messages shown by admin widgets that save on their own.
+export const adminNoticeText = {
+  statusNotSaved: "לא נשמר, נסו שוב",
+  photoUploadFailed: "ההעלאה לא הצליחה. נסו תמונה אחרת.",
+} as const;
+
 export const signInErrorText: Record<SignInError, string> = {
   missing_credentials: "צריך אימייל וסיסמה.",
   wrong_credentials: "האימייל או הסיסמה לא נכונים.",

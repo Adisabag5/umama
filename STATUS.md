@@ -11,15 +11,19 @@
 ## Where I stopped
 
 Moved the code onto the standard on branch `standard/react-next`: new folders, settings
-checked at start, Zod on every action, ESLint + Prettier, 181 Vitest tests, Playwright set
-up (not run), CI, security headers, React Compiler. `pnpm check` passes. Looks and works
-the same. Separately, the ops agent's MCP server (`src/mcp/`) is started on `main`,
-not committed.
+checked with Zod (the secret key only when the admin needs it, so builds don't need it),
+every action checks the admin first then parses with Zod, ESLint + Prettier, 187 Vitest
+tests, Playwright set up (not run), CI, security headers, React Compiler. `pnpm check`
+passes. Looks and works the same. Separately, the ops agent's MCP server (`src/mcp/`) is
+started on `main`, not committed.
 
 ## Next step
 
 Adi reviews and merges `standard/react-next`. Then pick: the UX and design pass, or the
-ops agent's MCP server (it must move to the new folders: `src/lib/` is gone).
+ops agent's MCP server. It imports nothing from the app, but under the standard it needs
+its own home (e.g. a top-level `mcp/` with its own lint block and settings): `src/mcp/`
+fits no standard folder, reads `process.env` and Supabase directly, and can't import
+`server/*` (those files are `server-only`). Regenerate `pnpm-lock.yaml` when merging.
 
 ## Needs Adi
 

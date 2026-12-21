@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { browserSupabase } from "@/browser/supabase/client";
 import type { PublicSupabaseConfig } from "@/core/public-config";
 import { secondaryButton } from "@/components/ui/admin-classes";
+import { adminNoticeText } from "@/i18n/admin-he";
 
 // The longest side of an uploaded photo. Phone photos are shrunk in the
 // browser before upload: faster for Adi, and lighter for clients on mobile data.
@@ -37,7 +38,7 @@ export function PhotoInput({
       setUrl(supabase.storage.from("dish-photos").getPublicUrl(path).data.publicUrl);
     } catch (e) {
       console.error("photo upload:", e);
-      setError("ההעלאה לא הצליחה. נסו תמונה אחרת.");
+      setError(adminNoticeText.photoUploadFailed);
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
