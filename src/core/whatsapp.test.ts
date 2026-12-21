@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import he from "@/i18n/dictionaries/he.json";
+import en from "@/i18n/dictionaries/en.json";
 import { orderMessage, whatsappLink, type SavedOrder } from "./whatsapp";
 
 const order: SavedOrder = {
@@ -13,7 +15,7 @@ const who = { name: "Dana", phone: "+972501234567", pickupSlot: "12:00–13:00",
 
 describe("orderMessage", () => {
   it("writes the order in Hebrew", () => {
-    expect(orderMessage("he", order, who, "2026-12-18")).toBe(
+    expect(orderMessage("he", he.whatsapp, order, who, "2026-12-18")).toBe(
       [
         "שלום Umama! הזמנה חדשה #12",
         "",
@@ -21,16 +23,16 @@ describe("orderMessage", () => {
         "טלפון: 050-123-4567",
         "איסוף: שישי 18.12, 12:00–13:00",
         "",
-        "• 2 × עוף בתנור — ₪120",
-        "• 1 × אורז — ₪45",
+        "• 2 × עוף בתנור — 120\u00a0₪",
+        "• 1 × אורז — 45\u00a0₪",
         "",
-        "סה״כ: ₪165",
+        "סה״כ: 165\u00a0₪",
       ].join("\n"),
     );
   });
 
   it("writes the order in English, with notes", () => {
-    const text = orderMessage("en", order, { ...who, notes: "No nuts" }, "2026-12-18");
+    const text = orderMessage("en", en.whatsapp, order, { ...who, notes: "No nuts" }, "2026-12-18");
     expect(text).toContain("Hi Umama! New order #12");
     expect(text).toContain("Pickup: Friday 18 Dec, 12:00–13:00");
     expect(text).toContain("• 2 × Roast chicken — ₪120");
@@ -38,7 +40,9 @@ describe("orderMessage", () => {
   });
 
   it("leaves the date out when the menu's Friday is unknown", () => {
-    expect(orderMessage("en", order, who, null)).toContain("Pickup: Friday, 12:00–13:00");
+    expect(orderMessage("en", en.whatsapp, order, who, null)).toContain(
+      "Pickup: Friday, 12:00–13:00",
+    );
   });
 });
 

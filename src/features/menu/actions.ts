@@ -9,6 +9,7 @@ import {
   type PlacedOrder,
   type PlaceOrderError,
 } from "@/core/schemas/place-order";
+import { getDictionary } from "@/i18n/dictionaries";
 import { placeOrder as saveOrder } from "@/server/orders/place-order";
 
 export type PlaceOrderResult = ActionResult<PlacedOrder, PlaceOrderError>;
@@ -24,7 +25,8 @@ export async function placeOrder(
   const parsed = placeOrderSchema.safeParse(placeOrderFields(form));
   if (!parsed.success) return invalidCode(parsed.error, PLACE_ORDER_ERRORS, "invalid_order");
 
-  const result = await saveOrder(parsed.data);
+  const { whatsapp } = await getDictionary(parsed.data.lang);
+  const result = await saveOrder(parsed.data, whatsapp);
 
   // Portions left changed: the next visitors get a fresh menu.
   if (result.ok) revalidateTag("menu", "max");

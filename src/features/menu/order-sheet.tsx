@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { formatPrice } from "@/core/format";
+import type { Locale } from "@/core/locale";
 import { submittedCart } from "@/core/schemas/place-order";
 import { placeOrder, type PlaceOrderResult } from "./actions";
 import { Sheet } from "./sheet";
@@ -15,7 +16,7 @@ export type CartLine = {
 };
 
 type Props = {
-  lang: string;
+  lang: Locale;
   menuId: string;
   pickupSlots: string[];
   lines: CartLine[];
@@ -56,7 +57,7 @@ export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPla
           <p className="text-2xl font-medium">{t.successTitle}</p>
           <p className="text-ink-muted">
             {t.successNumber.replace("{number}", String(result.data.number))} ·{" "}
-            {formatPrice(result.data.totalAgorot)}
+            {formatPrice(result.data.totalAgorot, lang)}
           </p>
           {result.data.whatsappUrl ? (
             <>
@@ -117,12 +118,12 @@ export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPla
               <span>
                 {l.quantity} × {l.name}
               </span>
-              <span>{formatPrice(l.quantity * l.priceAgorot)}</span>
+              <span>{formatPrice(l.quantity * l.priceAgorot, lang)}</span>
             </li>
           ))}
           <li className="mt-2 flex justify-between border-t border-line pt-2 font-bold">
             <span>{t.total}</span>
-            <span>{formatPrice(total)}</span>
+            <span>{formatPrice(total, lang)}</span>
           </li>
         </ul>
 
@@ -218,7 +219,7 @@ export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPla
           disabled={pending}
           className="mt-auto rounded-2xl bg-bar px-5 py-3.5 font-medium text-bar-ink disabled:opacity-70"
         >
-          {pending ? t.sending : `${t.submit} · ${formatPrice(total)}`}
+          {pending ? t.sending : `${t.submit} · ${formatPrice(total, lang)}`}
         </button>
       </form>
     </Sheet>

@@ -1,7 +1,7 @@
 import "server-only";
 import { fail, ok, type ActionResult } from "@/core/action-result";
 import type { PlacedOrder, PlaceOrderData, PlaceOrderError } from "@/core/schemas/place-order";
-import { orderMessage, whatsappLink, type SavedOrder } from "@/core/whatsapp";
+import { orderMessage, whatsappLink, type SavedOrder, type WhatsAppTexts } from "@/core/whatsapp";
 import { env } from "@/server/env";
 import { logFailure } from "@/server/log";
 import { adminSupabase } from "@/server/supabase/admin";
@@ -21,8 +21,10 @@ const DB_ERRORS: Record<string, PlaceOrderError> = {
 // Saves a checked order through place_order(), which locks the menu,
 // re-prices every dish from the database and checks the limits, all in one
 // transaction. Returns the order number, the total and the WhatsApp link.
+// `texts`: the WhatsApp message's words in the client's language.
 export async function placeOrder(
   input: PlaceOrderData,
+  texts: WhatsAppTexts,
 ): Promise<ActionResult<PlacedOrder, PlaceOrderError>> {
   const { lang, menuId, name, phone, pickupSlot, notes, items } = input;
 
@@ -60,7 +62,7 @@ export async function placeOrder(
     totalAgorot: order.total_agorot,
     whatsappUrl: whatsappLink(
       env.NEXT_PUBLIC_WHATSAPP_NUMBER,
-      orderMessage(lang, order, { name, phone, pickupSlot, notes }, await fridayOf(menuId)),
+      orderMessage(lang, texts, order, { name, phone, pickupSlot, notes }, await fridayOf(menuId)),
     ),
   });
 }

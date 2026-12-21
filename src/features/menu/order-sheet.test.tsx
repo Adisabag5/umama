@@ -3,6 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
+import he from "@/i18n/dictionaries/he.json";
 import { placeOrder } from "./actions";
 import { OrderSheet, type CartLine } from "./order-sheet";
 
@@ -188,5 +189,23 @@ describe("OrderSheet", () => {
       await user.click(screen.getByRole("button", { name: en.order.back }));
       expect(onClose).toHaveBeenCalled();
     });
+  });
+
+  it("shows prices the Hebrew way on a Hebrew page (U-17)", () => {
+    render(
+      <OrderSheet
+        lang="he"
+        menuId="menu-id"
+        pickupSlots={["12:00–13:00"]}
+        lines={lines}
+        t={he.order}
+        onClose={vi.fn()}
+        onPlaced={vi.fn()}
+      />,
+    );
+    expect(screen.getByText((_, el) => el?.textContent === "90\u00a0₪")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: `${he.order.submit} · 105\u00a0₪` }),
+    ).toBeInTheDocument();
   });
 });

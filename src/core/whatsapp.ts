@@ -14,6 +14,17 @@ export type SavedOrder = {
   }[];
 };
 
+// The message's words, from the dictionaries (`whatsapp` in he.json / en.json).
+export type WhatsAppTexts = {
+  newOrder: string; // with {number}
+  name: string;
+  phone: string;
+  pickup: string;
+  friday: string;
+  total: string;
+  notes: string;
+};
+
 export type OrderContact = {
   name: string;
   phone: string; // +972501234567
@@ -24,27 +35,27 @@ export type OrderContact = {
 // The text that arrives in Adi's WhatsApp, in the client's language.
 export function orderMessage(
   lang: Locale,
+  t: WhatsAppTexts,
   order: SavedOrder,
   who: OrderContact,
   friday: string | null,
 ): string {
-  const he = lang === "he";
   const day = friday ? ` ${formatFriday(friday, lang)}` : "";
   const lines = order.items.map(
     (i) =>
-      `• ${i.quantity} × ${he ? i.name_he : i.name_en} — ${formatPrice(i.quantity * i.unit_price_agorot)}`,
+      `• ${i.quantity} × ${lang === "he" ? i.name_he : i.name_en} — ${formatPrice(i.quantity * i.unit_price_agorot, lang)}`,
   );
   return [
-    he ? `שלום Umama! הזמנה חדשה #${order.number}` : `Hi Umama! New order #${order.number}`,
+    t.newOrder.replace("{number}", String(order.number)),
     "",
-    `${he ? "שם" : "Name"}: ${who.name}`,
-    `${he ? "טלפון" : "Phone"}: ${formatIsraeliMobile(who.phone)}`,
-    `${he ? "איסוף" : "Pickup"}: ${he ? "שישי" : "Friday"}${day}, ${who.pickupSlot}`,
+    `${t.name}: ${who.name}`,
+    `${t.phone}: ${formatIsraeliMobile(who.phone)}`,
+    `${t.pickup}: ${t.friday}${day}, ${who.pickupSlot}`,
     "",
     ...lines,
     "",
-    `${he ? "סה״כ" : "Total"}: ${formatPrice(order.total_agorot)}`,
-    ...(who.notes ? ["", `${he ? "הערות" : "Notes"}: ${who.notes}`] : []),
+    `${t.total}: ${formatPrice(order.total_agorot, lang)}`,
+    ...(who.notes ? ["", `${t.notes}: ${who.notes}`] : []),
   ].join("\n");
 }
 

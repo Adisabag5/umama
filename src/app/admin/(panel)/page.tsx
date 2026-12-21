@@ -55,7 +55,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="הזמנות" value={String(summary.activeCount)} />
-        <Stat label="סה״כ הכנסות" value={formatPrice(summary.revenueAgorot)} />
+        <Stat label="סה״כ הכנסות" value={formatPrice(summary.revenueAgorot, "he")} />
         <Stat label="שולמו" value={String(summary.paidCount)} />
       </div>
 
@@ -118,7 +118,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
               )}
               <p className="mt-2 flex justify-between text-sm">
                 <span className="text-ink-muted">{orderStatusLabel[o.status]}</span>
-                <span className="font-bold">{formatPrice(o.total_agorot)}</span>
+                <span className="font-bold">{formatPrice(o.total_agorot, "he")}</span>
               </p>
             </li>
           ))}

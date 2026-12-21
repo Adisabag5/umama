@@ -140,7 +140,7 @@ export function MenuEditor({
                           {...f.field(`price_${d.id}`)}
                           inputMode="decimal"
                           placeholder={String(d.regularPrice / 100)}
-                          aria-label={`מחיר השבוע, רגיל ${formatPrice(d.regularPrice)}`}
+                          aria-label={`מחיר השבוע, רגיל ${formatPrice(d.regularPrice, "he")}`}
                           disabled={!on}
                           className={`${inputClass} w-20 py-1 text-sm`}
                         />

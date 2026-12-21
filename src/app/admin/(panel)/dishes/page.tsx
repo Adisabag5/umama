@@ -50,7 +50,7 @@ export default async function DishesPage() {
                       <p className="truncate text-sm text-ink-muted">{d.note_he}</p>
                     </div>
                     <div className="text-end">
-                      <p className="font-medium">{formatPrice(d.price_agorot)}</p>
+                      <p className="font-medium">{formatPrice(d.price_agorot, "he")}</p>
                       {!d.active && <p className="text-xs text-ink-muted">מוסתרת</p>}
                     </div>
                   </Link>

@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { DishCategory as Category } from "@/core/db-types";
 import { formatPrice } from "@/core/format";
+import type { Locale } from "@/core/locale";
 import { DISH_CATEGORIES, MAX_PORTIONS_PER_DISH } from "@/core/menu";
 import { OrderSheet, type CartLine } from "./order-sheet";
 
@@ -21,7 +22,7 @@ export type MenuDish = {
 };
 
 type Props = {
-  lang: string;
+  lang: Locale;
   menuId: string;
   pickupSlots: string[];
   categories: { id: Category; label: string }[];
@@ -158,7 +159,7 @@ export function MenuBrowser({
                       )}
                     </div>
                     <div className="flex flex-col items-end gap-2">
-                      <span className="font-bold">{formatPrice(dish.priceAgorot)}</span>
+                      <span className="font-bold">{formatPrice(dish.priceAgorot, lang)}</span>
                       {ordersOpen &&
                         !soldOut &&
                         (inCart === 0 ? (
@@ -234,7 +235,7 @@ export function MenuBrowser({
               <span>
                 {labels.orderBar} ({count})
               </span>
-              <span className="font-bold">{formatPrice(total)}</span>
+              <span className="font-bold">{formatPrice(total, lang)}</span>
             </button>
           </div>
         )}

@@ -90,6 +90,20 @@ describe("placeOrder", () => {
     expect(revalidateTag).toHaveBeenCalledWith("menu", "max");
   });
 
+  it("writes the WhatsApp message in Hebrew for a Hebrew order, from the dictionary (U-17)", async () => {
+    fakeDb({
+      rpc: { place_order: { data: saved } },
+      tables: { menus: { select: { data: { friday_date: "2026-12-18" } } } },
+    });
+    const result = await placeOrder(null, orderForm({ ...order, lang: "he" }));
+    const url = result.ok ? (result.data.whatsappUrl ?? "") : "";
+    const text = decodeURIComponent(url.split("text=")[1] ?? "");
+    expect(text).toContain("הזמנה חדשה #7");
+    expect(text).toContain("איסוף: שישי 18.12, 12:00–13:00");
+    expect(text).toContain("• 2 × עוף — 90\u00a0₪");
+    expect(text).toContain("סה״כ: 90\u00a0₪");
+  });
+
   it.each([
     ["menu_closed", "menu_closed"],
     ["sold_out", "sold_out"],
