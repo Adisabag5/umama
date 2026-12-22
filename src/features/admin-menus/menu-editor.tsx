@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition } from "react";
+import { useAdminSave } from "@/components/use-admin-save";
 import { FieldError } from "@/components/ui/field-error";
 import { useFormErrors } from "@/components/ui/use-form-errors";
 import { adminNoticeText, menuErrorText, menuStatusLabel } from "@/i18n/admin-he";
@@ -26,8 +27,14 @@ export function MenuEditor({
   dishes: EditorDish[];
   canDelete: boolean;
 }) {
+  const runSave = useAdminSave();
   const [state, action, pending] = useActionState<MenuFormResult, FormData>(
-    saveMenu.bind(null, menuId),
+    (prev, form) =>
+      runSave(
+        () => saveMenu(menuId, prev, form),
+        // items_not_saved: the menu row itself did save.
+        (r) => r !== null && (r.ok || r.error.code === "items_not_saved"),
+      ),
     null,
   );
   const [checked, setChecked] = useState(
@@ -186,7 +193,10 @@ export function MenuEditor({
             onClick={() => {
               if (!confirm("למחוק את התפריט? אי אפשר לבטל את זה.")) return;
               startDelete(async () => {
-                const r = await deleteMenu(menuId);
+                const r = await runSave(
+                  () => deleteMenu(menuId),
+                  (result) => result.ok,
+                );
                 setDeleteError(r.ok ? null : menuErrorText[r.error.code]);
               });
             }}

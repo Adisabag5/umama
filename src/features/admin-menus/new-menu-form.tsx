@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef } from "react";
+import { useAdminSave } from "@/components/use-admin-save";
 import { inputClass, primaryButton, card } from "@/components/ui/admin-classes";
 import { FieldError } from "@/components/ui/field-error";
 import { useFormErrors } from "@/components/ui/use-form-errors";
@@ -8,7 +9,15 @@ import { menuErrorText } from "@/i18n/admin-he";
 import { createMenu, type MenuFormResult } from "./actions";
 
 export function NewMenuForm({ suggested }: { suggested: string }) {
-  const [state, action, pending] = useActionState<MenuFormResult, FormData>(createMenu, null);
+  const runSave = useAdminSave();
+  const [state, action, pending] = useActionState<MenuFormResult, FormData>(
+    (prev, form) =>
+      runSave(
+        () => createMenu(prev, form),
+        (r) => r?.ok === true,
+      ),
+    null,
+  );
   const formRef = useRef<HTMLFormElement>(null);
   const f = useFormErrors(state, menuErrorText, formRef);
   return (

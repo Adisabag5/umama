@@ -4,6 +4,7 @@ import { ADMIN, type FakeSupabaseOptions } from "@/testing/fake-supabase";
 import { getDish, listDishes } from "./dishes";
 import { getMenuForEditor, listMenus } from "./menus";
 import { listMenuChoices, listOrders } from "./orders";
+import { requireAdmin } from "./session";
 
 vi.mock("@/server/supabase/server", () =>
   import("@/testing/fake-db").then((m) => m.serverModule()),
@@ -43,18 +44,24 @@ beforeEach(() => {
 describe("getMenuForEditor", () => {
   it("returns an empty menu as empty (a real empty result)", async () => {
     db(editorOk);
-    expect(await getMenuForEditor(MENU)).toMatchObject({ items: [], dishes: [], orderCount: 0 });
+    expect(await getMenuForEditor(await requireAdmin(), MENU)).toMatchObject({
+      items: [],
+      dishes: [],
+      orderCount: 0,
+    });
   });
 
   it("returns null for a menu that doesn't exist", async () => {
     db({ ...editorOk, menus: { select: { data: null } } });
-    expect(await getMenuForEditor(MENU)).toBeNull();
+    expect(await getMenuForEditor(await requireAdmin(), MENU)).toBeNull();
   });
 
   for (const table of ["menus", "menu_items", "dishes", "orders"] as const) {
     it(`throws when the ${table} read fails, instead of showing partial data`, async () => {
       db({ ...editorOk, [table]: { select: boom } });
-      await expect(getMenuForEditor(MENU)).rejects.toThrow("getMenuForEditor failed");
+      await expect(getMenuForEditor(await requireAdmin(), MENU)).rejects.toThrow(
+        "getMenuForEditor failed",
+      );
     });
   }
 
@@ -65,12 +72,16 @@ describe("getMenuForEditor", () => {
       dishes: { select: boom },
       orders: { select: boom },
     });
-    await expect(getMenuForEditor(MENU)).rejects.toThrow("getMenuForEditor failed");
+    await expect(getMenuForEditor(await requireAdmin(), MENU)).rejects.toThrow(
+      "getMenuForEditor failed",
+    );
   });
 
   it("never treats a missing order count as zero", async () => {
     db({ ...editorOk, orders: { select: { count: null } } });
-    await expect(getMenuForEditor(MENU)).rejects.toThrow("getMenuForEditor failed");
+    await expect(getMenuForEditor(await requireAdmin(), MENU)).rejects.toThrow(
+      "getMenuForEditor failed",
+    );
   });
 
   it("logs no provider message", async () => {
@@ -78,18 +89,18 @@ describe("getMenuForEditor", () => {
       ...editorOk,
       menu_items: { select: { error: { message: "phone +972501234567", code: "08006" } } },
     });
-    await expect(getMenuForEditor(MENU)).rejects.toThrow();
+    await expect(getMenuForEditor(await requireAdmin(), MENU)).rejects.toThrow();
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("+972501234567");
   });
 });
 
 describe("admin lists", () => {
   const cases = [
-    ["listMenus", () => listMenus(), "menus"],
-    ["listMenuChoices", () => listMenuChoices(), "menus"],
-    ["listOrders", () => listOrders(MENU), "orders"],
-    ["listDishes", () => listDishes(), "dishes"],
-    ["getDish", () => getDish(MENU), "dishes"],
+    ["listMenus", async () => listMenus(await requireAdmin()), "menus"],
+    ["listMenuChoices", async () => listMenuChoices(await requireAdmin()), "menus"],
+    ["listOrders", async () => listOrders(await requireAdmin(), MENU), "orders"],
+    ["listDishes", async () => listDishes(await requireAdmin()), "dishes"],
+    ["getDish", async () => getDish(await requireAdmin(), MENU), "dishes"],
   ] as const;
 
   for (const [name, read, table] of cases) {
@@ -101,8 +112,8 @@ describe("admin lists", () => {
 
   it("an empty list is still an empty list", async () => {
     db({ dishes: { select: { data: [] } }, menus: { select: { data: [] } } });
-    expect(await listDishes()).toEqual([]);
-    expect(await listMenus()).toEqual([]);
+    expect(await listDishes(await requireAdmin())).toEqual([]);
+    expect(await listMenus(await requireAdmin())).toEqual([]);
   });
 });
 
@@ -110,12 +121,12 @@ describe("columns (U-14)", () => {
   it('every admin read names its columns — no select("*")', async () => {
     const fake = db({ ...editorOk, orders: { select: { data: [], count: 0 } } });
     await Promise.all([
-      getMenuForEditor(MENU),
-      listMenus(),
-      listMenuChoices(),
-      listOrders(MENU),
-      listDishes(),
-      getDish(MENU),
+      getMenuForEditor(await requireAdmin(), MENU),
+      listMenus(await requireAdmin()),
+      listMenuChoices(await requireAdmin()),
+      listOrders(await requireAdmin(), MENU),
+      listDishes(await requireAdmin()),
+      getDish(await requireAdmin(), MENU),
     ]);
     expect(fake.columnsRead.length).toBeGreaterThanOrEqual(9);
     for (const { columns } of fake.columnsRead) {

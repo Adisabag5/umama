@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { discardDishPhoto, uploadDishPhoto } from "@/browser/supabase/dish-photos";
+import { renderWithQueries } from "@/testing/admin-queries";
 import { saveDish } from "./actions";
 import { DishForm } from "./dish-form";
 
@@ -31,7 +32,7 @@ const photoUrl = () =>
 
 function setup() {
   const user = userEvent.setup();
-  const view = render(<DishForm dish={null} supabaseConfig={config} />);
+  const view = renderWithQueries(<DishForm dish={null} supabaseConfig={config} />);
   return { user, ...view };
 }
 

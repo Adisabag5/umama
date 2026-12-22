@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderWithQueries } from "@/testing/admin-queries";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { saveDish } from "./actions";
 import { DishForm } from "./dish-form";
@@ -24,7 +25,7 @@ describe("DishForm field errors (U-08)", () => {
       },
     });
     const user = userEvent.setup();
-    render(<DishForm dish={null} supabaseConfig={config} />);
+    renderWithQueries(<DishForm dish={null} supabaseConfig={config} />);
 
     await user.type(screen.getByLabelText("שם בעברית"), "עוף בתנור");
     await user.type(screen.getByLabelText("Name in English"), "Oven chicken");
@@ -56,7 +57,7 @@ describe("DishForm field errors (U-08)", () => {
   it("keeps a general error that belongs to no field", async () => {
     saveDishMock.mockResolvedValueOnce({ ok: false, error: { code: "save_failed", values: {} } });
     const user = userEvent.setup();
-    render(<DishForm dish={null} supabaseConfig={config} />);
+    renderWithQueries(<DishForm dish={null} supabaseConfig={config} />);
     await user.type(screen.getByLabelText("שם בעברית"), "x");
     await user.type(screen.getByLabelText("Name in English"), "x");
     await user.type(screen.getByLabelText("מחיר רגיל (₪)"), "1");
@@ -70,7 +71,7 @@ describe("DishForm field errors (U-08)", () => {
       error: { code: "bad_photo", fieldErrors: { photo_url: ["bad_photo"] }, values: {} },
     });
     const user = userEvent.setup();
-    render(<DishForm dish={null} supabaseConfig={config} />);
+    renderWithQueries(<DishForm dish={null} supabaseConfig={config} />);
     await user.type(screen.getByLabelText("שם בעברית"), "x");
     await user.type(screen.getByLabelText("Name in English"), "x");
     await user.type(screen.getByLabelText("מחיר רגיל (₪)"), "1");

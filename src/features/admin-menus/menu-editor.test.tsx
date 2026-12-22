@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderWithQueries } from "@/testing/admin-queries";
 import { describe, expect, it, vi } from "vitest";
+import { adminKeys } from "@/core/admin-queries";
 import type { EditorDish } from "@/core/menu-editor";
 import { saveMenu } from "./actions";
 import { MenuEditor } from "./menu-editor";
@@ -40,7 +42,7 @@ describe("MenuEditor field errors (U-08)", () => {
       },
     });
     const user = userEvent.setup();
-    render(
+    renderWithQueries(
       <MenuEditor
         menuId="m"
         deadline="2099-01-01T22:00"
@@ -63,5 +65,33 @@ describe("MenuEditor field errors (U-08)", () => {
     expect(limitA).toHaveValue("7");
     expect(screen.getByLabelText("ההזמנות נסגרות ב-")).toHaveValue("2099-01-01T21:00");
     expect(screen.getByRole("radio", { name: "פתוח להזמנות" })).toBeChecked();
+  });
+});
+
+describe("after a save, the other admin pages show it", () => {
+  it.each([
+    ["saved", { ok: true, data: null }, true],
+    [
+      "the menu saved but its dishes didn't",
+      { ok: false, error: { code: "items_not_saved" } },
+      true,
+    ],
+    ["nothing saved", { ok: false, error: { code: "save_failed" } }, false],
+  ] as const)("%s", async (_name, result, refreshed) => {
+    saveMenuMock.mockResolvedValueOnce(result);
+    const { client } = renderWithQueries(
+      <MenuEditor
+        menuId="m"
+        deadline="2099-01-01T22:00"
+        slots="12:00–13:00"
+        status="draft"
+        dishes={[dish("a", "עוף")]}
+        canDelete={false}
+      />,
+    );
+    client.setQueryData(adminKeys.menus, {});
+    await userEvent.setup().click(screen.getByRole("button", { name: "שמירה" }));
+    await screen.findByRole("button", { name: "שמירה" });
+    expect(client.getQueryState(adminKeys.menus)?.isInvalidated).toBe(refreshed);
   });
 });

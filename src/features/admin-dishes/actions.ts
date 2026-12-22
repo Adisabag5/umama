@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { formValues, invalid, keepValues, type ActionResult } from "@/core/action-result";
 import {
@@ -39,7 +39,6 @@ export async function saveDish(
   if (!result.ok) return keepValues(result, formValues(form));
 
   updateTag("menu");
-  revalidatePath("/admin", "layout");
   if (!id.data) redirect(`/admin/dishes/${result.data.id}?new=1`);
   return { ok: true, data: null };
 }
@@ -54,6 +53,5 @@ export async function deleteDish(dishId: string): Promise<ActionResult<null, Dis
   if (!result.ok) return result;
 
   updateTag("menu");
-  revalidatePath("/admin", "layout");
   redirect("/admin/dishes");
 }

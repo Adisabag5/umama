@@ -10,9 +10,9 @@ menu and order page for clients, and an admin page for running the business.
 
 @~/DEV/claude/conventions/react-next.md
 
-capabilities: accounts, persistent_data, i18n, rtl, production
+capabilities: accounts, persistent_data, client_sync (admin only), i18n, rtl, production
 (not: external_effects — WhatsApp is a `wa.me` link the client opens; the app sends
-nothing itself; not: webhooks, client_sync)
+nothing itself; not: webhooks)
 
 ## Choices
 
@@ -21,6 +21,8 @@ nothing itself; not: webhooks, client_sync)
   extensions. `src/testing/lint-rules.test.ts` proves each forbidden import fails (U-16)
 - Headless UI: (not chosen yet)
 - Sign-in: Supabase Auth (email + password, `@supabase/ssr`)
+- Admin data in the browser: TanStack Query (chosen by Adi 2026-12-22, so that moving
+  between admin pages is instant). The public site doesn't use it: its menu is prebuilt.
 
 ## Exceptions
 
@@ -55,6 +57,9 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   ones, and refreshes the caches whenever the menu row saved (2026-12-21).
 - **DA-5:** admin lists (one Friday's orders, all dishes, all menus in the Friday picker)
   have no pagination: a one-person business has tens of rows (2026-12-21).
+- **CA-11 (edit pages):** opening `/admin/menus/<id>` or `/admin/dishes/<id>` directly
+  renders the frame on the server and reads the form's data from the browser. The panel
+  layout does the first load and doesn't know which page it wraps (2026-12-22).
 - **UI-15, UI-12:** the order form is a hand-built full-screen sheet (no Escape, focus is
   not returned on close) until the headless UI library is chosen (2026-12-21).
 - **CA-1:** the Supabase session cookie is readable by browser code, because the admin's
@@ -84,12 +89,17 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   layout, Hebrew, no locale; `(panel)/` the signed-in pages).
 - `src/features/` — `menu` (menu, cart, order form, `placeOrder`), `admin-auth`,
   `admin-orders`, `admin-menus`, `admin-dishes`. Each `actions.ts` holds the Server Actions.
+  The admin's screens (`orders-view`, `menu-list`, `dish-list`, `*-editor-view`) read with
+  `useQuery`; the pages in `app/admin/` only place them.
+- `src/app/api/admin/` — the admin's reads for the browser (GET only), each through
+  `respondToAdmin()` (`server/admin/respond.ts`).
 - `src/server/` — `env.ts` (settings, checked with Zod; the secret key only when the admin
   client needs it and at server start, never at build), `supabase/` (clients and the
   proxy's session refresh), `menu/current-menu.ts` (`getCurrentMenu()`, cached ~1 minute,
   tag `menu`), `orders/place-order.ts`, `admin/` (`requireAdmin()` and the admin's reads
   and writes).
-- `src/browser/supabase/` — the browser client (dish photo upload).
+- `src/browser/supabase/` — the browser client (dish photo upload). `admin-api.ts` — calls
+  `/api/admin` and checks each answer's shape (`core/schemas/admin-views.ts`).
 - `src/core/` — types, Zod schemas (`schemas/`), prices, phone numbers, Israel time, the
   WhatsApp message, the order summary.
 - `src/i18n/`, `src/styles/` (`tokens.css`, `globals.css`, `fonts.ts`),
@@ -153,12 +163,26 @@ After launch: client history, inventory, expenses and weekly profit.
   touches Supabase. Add a test there for every rule the database enforces.
 - Admin access (0003): a signed-in user listed in `admins` may read and change every
   table through `serverSupabase()` (the user's own session; RLS checks `is_admin()`).
-  Every admin page and admin read calls `requireAdmin()`. Every admin action calls it
-  first (before reading the form) and passes the verified client (`AdminSupabase`) to the
-  `server/admin` write, which can't be called without one — one check per save. The proxy
+  The panel layout and every admin action call `requireAdmin()` first (an action before
+  reading the form); every read endpoint calls `checkAdmin()`. Each passes the verified
+  client (`AdminSupabase`) to the `server/admin` read or write, which can't be called
+  without one — one check per request. The proxy
   also sends signed-out visitors to `/admin/login`. A dish can be deleted only if it was
   never ordered (it is taken off menus first); an ordered dish can only be hidden. Admin
-  saves call `updateTag("menu")` so the public page updates now.
+  saves call `updateTag("menu")` so the public page updates now; the admin's own pages
+  refresh through `useAdminSave()`.
+- **Admin data in the browser** (CA-11, 2026-12-22): keys, addresses and allowed staleness
+  are in `core/admin-queries.ts`. On the first load the panel layout checks the sign-in and
+  fills the cache with the three sections. After that a page shows its kept copy at once,
+  and asks again if it is older than 5 seconds, also when you come back to the tab. If
+  that fails, the page says it may be out of date. Edit forms are never refreshed while
+  open and are kept 30 seconds after leaving, so a form doesn't start from old values.
+  Wrap every admin save in `useAdminSave()`: it refreshes what is kept. `/api` is outside
+  the proxy, so `respondToAdmin()` is each endpoint's own gate. The cache is in memory
+  only (never in storage: it holds clients' phones); signing out, or a read answered with
+  "signed out", loads the sign-in page from scratch, which drops it.
+- In a page under `[id]`, read `params`, not `useParams()`: Next keeps left pages mounted,
+  and `useParams()` there returns the current page's id.
 - Dish photos go to the public `dish-photos` storage bucket, shrunk in the browser to
   1600px JPEG before upload. The server accepts a photo only if `dishPhotoName()`
   (`core/dish-photo.ts`) says it is one file at the top of this project's bucket, or —
@@ -179,8 +203,9 @@ After launch: client history, inventory, expenses and weekly profit.
   `aria-invalid`, focus on the first invalid field, values kept after React's form
   reset. Sign-in is public, so it gets a code only and keeps the email in the browser.
 - **Failed reads are never empty data** (U-02): admin reads go through `rowsOf` /
-  `rowOrNull` / `countOf` (`server/supabase/read.ts`), which log and throw, so the page
-  shows its error screen instead of a list or editor missing rows. A write that depends
+  `rowOrNull` / `countOf` (`server/supabase/read.ts`), which log and throw; the
+  endpoint answers 503 and the page shows its error screen instead of a list or editor
+  missing rows. A write that depends
   on a read (delete a dish or menu, create a menu) stops if that read fails.
 - A menu item can point at a hidden dish; always join `menu_items` to `dishes` so hidden
   dishes drop out.

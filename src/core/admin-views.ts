@@ -17,6 +17,8 @@ export type AdminMenuListItem = Pick<
 
 export type AdminMenuChoice = Pick<MenuRow, "id" | "friday_date" | "status">;
 
+export type AdminMenusPage = { menus: AdminMenuListItem[]; suggestedFriday: string };
+
 // Views of the tables for the admin pages: only the columns a page uses, each
 // read with that column list, never select("*") (U-14).
 
@@ -26,6 +28,13 @@ export type AdminOrder = Pick<
 > & {
   clients: Pick<ClientRow, "name" | "phone" | "notes">;
   order_items: Pick<OrderItemRow, "dish_id" | "dish_name_he" | "quantity">[];
+};
+
+// menuId: the Friday shown, null when there are no menus yet.
+export type AdminOrdersPage = {
+  menus: AdminMenuChoice[];
+  menuId: string | null;
+  orders: AdminOrder[];
 };
 
 export type AdminEditorDishRow = Pick<

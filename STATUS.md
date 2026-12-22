@@ -6,7 +6,7 @@
 - **State:** active
 - **Stage:** milestone 7 (launch) is next; milestones 1–6 done. The code now follows the
   React + Next standard (branch `standard/react-next`, not merged). See "Next up" in CLAUDE.md.
-- **Last updated:** 2026-12-21
+- **Last updated:** 2026-12-22
 
 ## Where I stopped
 
@@ -17,6 +17,10 @@ form races, field-level form errors, allowlisted logs, the order form as a form 
 strict ids, explicit columns, locale money. 311 Vitest tests, 2 database tests, 12 e2e.
 `pnpm check` passes. Separately, the ops agent's MCP server (`src/mcp/`) is started on
 `main`, not committed.
+
+Admin speed (branch `perf/admin-query-cache`, not merged, 2026-12-22): the admin reads
+through TanStack Query, so pages already opened show at once. Tested against a fake
+Supabase only; the live site hasn't been checked.
 
 ## Next step
 
@@ -29,6 +33,7 @@ directly, and can't import `server/*` (those files are `server-only`). Regenerat
 
 ## Needs Adi
 
+- Review the admin speed PR, then check it on the live site.
 - **Apply migration `0004_restore_order_limits.sql`** in Supabase → SQL Editor, before
   merging (without it, restoring a cancelled order can oversell a limited dish).
 - A separate test Supabase project, for safe Vercel Preview deploys and admin sign-in

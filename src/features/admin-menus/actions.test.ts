@@ -1,4 +1,4 @@
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/testing/fake-db";
 import { ADMIN, NOT_ADMIN, SIGNED_OUT } from "@/testing/fake-supabase";
@@ -253,13 +253,12 @@ describe("saveMenu", () => {
       { menu_id: MENU, dish_id: DISH, price_agorot: null, portion_limit: 10, sort_order: 0 },
     ]);
     expect(updateTag).toHaveBeenCalledWith("menu");
-    expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
   });
 
   // U-06: the menu row is saved first. If the dishes then fail, the saved
   // part is already live, so the caches are refreshed anyway (this test
   // used to expect no refresh).
-  it("refreshes the caches when the menu saved but its dishes didn't", async () => {
+  it("refreshes the public page when the menu saved but its dishes didn't", async () => {
     fakeDb({
       ...ADMIN,
       tables: { ...menuSaved, menu_items: { upsert: { error: { message: "boom" } } } },
@@ -269,7 +268,6 @@ describe("saveMenu", () => {
       error: { code: "items_not_saved" },
     });
     expect(updateTag).toHaveBeenCalledWith("menu");
-    expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
   });
 
   it("also when removing dropped dishes fails", async () => {
@@ -292,7 +290,6 @@ describe("saveMenu", () => {
     });
     expect(db.writes().map((w) => w.table)).toEqual(["menus"]);
     expect(updateTag).not.toHaveBeenCalled();
-    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("touches no dishes when the menu doesn't exist", async () => {

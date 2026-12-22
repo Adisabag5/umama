@@ -1,15 +1,16 @@
 import "server-only";
 import { fail, ok, type ActionResult } from "@/core/action-result";
-import type { AdminMenuChoice, AdminOrder } from "@/core/admin-views";
+import type { AdminMenuChoice, AdminOrder, AdminOrdersPage } from "@/core/admin-views";
 import type { OrderStatus } from "@/core/db-types";
+import { israelToday } from "@/core/kitchen-time";
+import { pickOrdersMenu } from "@/core/order-summary";
 import type { OrderStatusError } from "@/core/schemas/admin-order";
 import { logFailure } from "@/server/log";
 import { rowsOf } from "@/server/supabase/read";
-import { requireAdmin, type AdminSupabase } from "./session";
+import type { AdminSupabase } from "./session";
 
 // Every menu, newest first, for the Friday picker on the orders page.
-export async function listMenuChoices(): Promise<AdminMenuChoice[]> {
-  const supabase = await requireAdmin();
+export async function listMenuChoices(supabase: AdminSupabase): Promise<AdminMenuChoice[]> {
   return rowsOf(
     "listMenuChoices",
     await supabase
@@ -21,8 +22,7 @@ export async function listMenuChoices(): Promise<AdminMenuChoice[]> {
 }
 
 // One Friday's orders with the client and the dishes, by order number.
-export async function listOrders(menuId: string): Promise<AdminOrder[]> {
-  const supabase = await requireAdmin();
+export async function listOrders(supabase: AdminSupabase, menuId: string): Promise<AdminOrder[]> {
   return rowsOf(
     "listOrders",
     await supabase
@@ -35,6 +35,18 @@ export async function listOrders(menuId: string): Promise<AdminOrder[]> {
       .order("number", { ascending: true })
       .returns<AdminOrder[]>(),
   );
+}
+
+// The orders page: one Friday's orders. The Friday is the nearest upcoming menu
+// unless `pickedMenuId` (?menu= in the address) names another.
+export async function getOrdersPage(
+  supabase: AdminSupabase,
+  pickedMenuId: string | null,
+): Promise<AdminOrdersPage> {
+  const menus = await listMenuChoices(supabase);
+  const menu = pickOrdersMenu(menus, pickedMenuId ?? undefined, israelToday());
+  if (!menu) return { menus, menuId: null, orders: [] };
+  return { menus, menuId: menu.id, orders: await listOrders(supabase, menu.id) };
 }
 
 // Restoring a cancelled order is checked against the portion limits by the

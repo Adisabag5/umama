@@ -49,9 +49,9 @@ describe("signIn", () => {
 });
 
 describe("signOut", () => {
-  it("signs out and goes to the sign-in page", async () => {
+  it("ends the session (the button then loads the sign-in page)", async () => {
     const db = fakeDb();
-    await expect(signOut()).rejects.toEqual(new RedirectError("/admin/login"));
+    await signOut();
     expect(db.auth.signOut).toHaveBeenCalled();
   });
 });

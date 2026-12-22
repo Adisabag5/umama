@@ -1,4 +1,4 @@
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OrderStatus } from "@/core/db-types";
 import { fakeDb } from "@/testing/fake-db";
@@ -36,7 +36,7 @@ describe("setOrderStatus", () => {
     }
   });
 
-  it("saves the status and refreshes the orders and the public menu", async () => {
+  it("saves the status and refreshes the public menu", async () => {
     const db = fakeDb({ ...ADMIN, tables: { orders: { update: { data: [{ id: ORDER }] } } } });
     expect(await setOrderStatus(ORDER, "cancelled")).toEqual({ ok: true, data: null });
     expect(db.writes()).toEqual([
@@ -47,7 +47,6 @@ describe("setOrderStatus", () => {
         filters: [["eq", "id", ORDER], ["select", "id"], ["returns"]],
       },
     ]);
-    expect(revalidatePath).toHaveBeenCalledWith("/admin");
     expect(updateTag).toHaveBeenCalledWith("menu");
   });
 

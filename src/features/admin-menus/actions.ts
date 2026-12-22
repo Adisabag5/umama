@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { formValues, invalid, keepValues, type ActionResult } from "@/core/action-result";
 import {
@@ -29,7 +29,6 @@ export async function createMenu(_prev: MenuFormResult, form: FormData): Promise
   const result = await menus.createMenu(supabase, parsed.data);
   if (!result.ok) return keepValues(result, formValues(form));
 
-  revalidatePath("/admin", "layout");
   const { id, dishesCopied } = result.data;
   redirect(dishesCopied ? `/admin/menus/${id}` : `/admin/menus/${id}?copy=failed`);
 }
@@ -57,7 +56,6 @@ export async function saveMenu(
   // items_not_saved: the menu row did save, and is live — refresh for it too.
   if (result.ok || result.error.code === "items_not_saved") {
     updateTag("menu"); // the public page shows the change right away
-    revalidatePath("/admin", "layout");
   }
   return result.ok ? result : keepValues(result, formValues(form));
 }
@@ -72,6 +70,5 @@ export async function deleteMenu(menuId: string): Promise<ActionResult<null, Men
   if (!result.ok) return result;
 
   updateTag("menu");
-  revalidatePath("/admin", "layout");
   redirect("/admin/menus");
 }
