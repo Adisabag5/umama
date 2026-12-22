@@ -6,7 +6,7 @@
   "home": {
     "tagline": "Home food for Friday",
     "deadline": "Order by {deadline} · Pick up Friday {friday}",
-    "menuTitle": "This Friday's menu",
+    "menuTitle": "The Friday menu",
     "add": "Add",
     "orderBar": "Your order",
     "switchLanguage": "עב",
@@ -41,6 +41,7 @@
     "successTitle": "Order received!",
     "successNumber": "Order #{number}",
     "successBody": "One last step: send it on WhatsApp so we can confirm it together.",
+    "savedEarlier": "Your first try did reach us, and this is that order. Changes you made afterwards are not in it, so please tell us about them.",
     "sendWhatsApp": "Send on WhatsApp",
     "noWhatsApp": "We'll be in touch soon to confirm your order.",
     "errors": {
@@ -50,8 +51,9 @@
       "menu_closed": "Orders for this Friday have closed.",
       "bad_pickup_slot": "Choose a pickup time.",
       "sold_out": "One of the dishes just sold out. Refresh the page and try again.",
-      "too_many_orders": "A few orders were already sent from this number in the last hour. Try again later.",
-      "server_error": "Something went wrong. Try again in a moment."
+      "too_many_orders": "Several orders were already sent in the last hour. Try again later.",
+      "server_error": "Something went wrong. Try again in a moment.",
+      "connection_failed": "The connection dropped, so we can't tell if your order arrived. Send it again: it won't be ordered twice."
     }
   },
   "whatsapp": {

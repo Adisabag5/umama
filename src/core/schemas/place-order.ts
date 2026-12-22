@@ -13,6 +13,7 @@ export const PLACE_ORDER_ERRORS = [
   "sold_out",
   "too_many_orders",
   "server_error",
+  "connection_failed", // set in the browser: no answer came back
 ] as const;
 export type PlaceOrderError = (typeof PLACE_ORDER_ERRORS)[number];
 
@@ -42,6 +43,8 @@ export const placeOrderSchema = z.object(
       return phone;
     }),
     notes: text.transform((v) => v.slice(0, MAX_NOTES)),
+    // The same for every retry of one order, so it is saved once.
+    requestId: text.pipe(z.string().regex(UUID, "invalid_order")),
     menuId: text.pipe(z.string().regex(UUID, "invalid_order")),
     pickupSlot: text.pipe(z.string().min(1, "invalid_order")),
     items: z
@@ -77,6 +80,7 @@ export function placeOrderFields(form: FormData): PlaceOrderInput {
     name: form.get("name"),
     phone: form.get("phone"),
     notes: form.get("notes"),
+    requestId: form.get("requestId"),
     menuId: form.get("menuId"),
     pickupSlot: form.get("pickupSlot"),
     items: form.getAll("dish").map((dishId, i) => ({
@@ -99,5 +103,8 @@ export type PlaceOrderData = z.output<typeof placeOrderSchema>;
 export type PlacedOrder = {
   number: number;
   totalAgorot: number;
+  // This order was already saved by an earlier try, and the last one asked for
+  // something else: those changes are not in it.
+  changed: boolean;
   whatsappUrl: string | null; // null when Adi's number isn't set up
 };

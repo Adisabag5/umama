@@ -85,7 +85,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-medium">
-                    #{o.number} · {o.clients.name}
+                    #{o.number} · {o.client_name}
                   </p>
                   <p className="mt-0.5 flex flex-wrap gap-3 text-sm text-ink-muted">
                     <a href={`tel:${o.clients.phone}`} dir="ltr" className="underline">

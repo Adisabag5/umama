@@ -12,11 +12,12 @@ function order(
   return {
     id: `order-${number}`,
     number,
+    client_name: "Dana",
     pickup_slot: "12:00–13:00",
     client_notes: "",
     status,
     total_agorot: total,
-    clients: { name: "Dana", phone: "+972501234567", notes: "" },
+    clients: { phone: "+972501234567", notes: "" },
     order_items: items.map(([dish_id, dish_name_he, quantity]) => ({
       dish_id,
       dish_name_he,
