@@ -47,25 +47,25 @@ afterEach(() => {
 
 describe("getCurrentMenu", () => {
   it("is null when no menu is published", async () => {
-    fakeDb({ tables: { menus: { select: { data: null } } } });
+    fakeDb({ tables: { menus: { select: { data: [] } } } });
     expect(await getCurrentMenu()).toBeNull();
   });
 
-  it("asks for the nearest published menu from today (Israel time) on", async () => {
-    const db = fakeDb({ tables: { menus: { select: { data: null } } } });
+  it("asks for the published menus from today (Israel time) on", async () => {
+    const db = fakeDb({ tables: { menus: { select: { data: [] } } } });
     await getCurrentMenu();
     expect(db.queries[0]?.filters).toEqual(
       expect.arrayContaining([
         ["in", "status", ["open", "closed"]],
         ["gte", "friday_date", "2026-12-15"],
-        ["limit", 1],
+        ["order", "friday_date", { ascending: true }],
       ]),
     );
   });
 
   it("orders dishes by group, then menu order, with this week's price and portions left", async () => {
     fakeDb({
-      tables: { menus: { select: { data: menu } }, menu_items: { select: { data: items } } },
+      tables: { menus: { select: { data: [menu] } }, menu_items: { select: { data: items } } },
       rpc: { menu_portions_left: { data: [{ dish_id: "beef", portions_left: 3 }] } },
     });
     const current = await getCurrentMenu();
@@ -80,7 +80,7 @@ describe("getCurrentMenu", () => {
 
   it("reads only the columns the page shows (U-14)", async () => {
     const db = fakeDb({
-      tables: { menus: { select: { data: menu } }, menu_items: { select: { data: items } } },
+      tables: { menus: { select: { data: [menu] } }, menu_items: { select: { data: items } } },
     });
     await getCurrentMenu();
     for (const { columns } of db.columnsRead) {
@@ -94,23 +94,46 @@ describe("getCurrentMenu", () => {
   it("is closed for orders after the deadline, or when Adi closed it", async () => {
     vi.setSystemTime(new Date("2026-12-16T20:00:00Z"));
     fakeDb({
-      tables: { menus: { select: { data: menu } }, menu_items: { select: { data: [] } } },
+      tables: { menus: { select: { data: [menu] } }, menu_items: { select: { data: [] } } },
     });
     expect((await getCurrentMenu())?.ordersOpen).toBe(false);
 
     vi.setSystemTime(new Date("2026-12-15T10:00:00Z"));
     fakeDb({
       tables: {
-        menus: { select: { data: { ...menu, status: "closed" } } },
+        menus: { select: { data: [{ ...menu, status: "closed" }] } },
         menu_items: { select: { data: [] } },
       },
     });
     expect((await getCurrentMenu())?.ordersOpen).toBe(false);
   });
 
+  it("moves on to next week's open menu once this week's takes no more orders", async () => {
+    const next = {
+      ...menu,
+      id: "next",
+      friday_date: "2026-12-25",
+      order_deadline: "2026-12-23T20:00:00Z",
+    };
+    const shown = async (menus: unknown[]) => {
+      fakeDb({
+        tables: { menus: { select: { data: menus } }, menu_items: { select: { data: [] } } },
+      });
+      const current = await getCurrentMenu();
+      return [current?.id, current?.ordersOpen];
+    };
+    expect(await shown([menu, next])).toEqual(["menu", true]);
+    expect(await shown([{ ...menu, status: "closed" }, next])).toEqual(["next", true]);
+
+    vi.setSystemTime(new Date("2026-12-16T20:00:00Z")); // this week's deadline
+    expect(await shown([menu, next])).toEqual(["next", true]);
+    // Next week's isn't open yet: this week's stays, closed.
+    expect(await shown([menu, { ...next, status: "closed" }])).toEqual(["menu", false]);
+  });
+
   it("still shows the menu when portions left can't be loaded", async () => {
     fakeDb({
-      tables: { menus: { select: { data: menu } }, menu_items: { select: { data: items } } },
+      tables: { menus: { select: { data: [menu] } }, menu_items: { select: { data: items } } },
       rpc: { menu_portions_left: { error: { message: "boom" } } },
     });
     const current = await getCurrentMenu();
