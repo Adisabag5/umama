@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithQueries } from "@/testing/admin-queries";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,9 +34,9 @@ describe("DishForm field errors (U-08)", () => {
     await user.click(screen.getByRole("button", { name: "הוספת המנה" }));
 
     const price = await screen.findByLabelText("מחיר רגיל (₪)");
-    expect(price).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(price).toHaveAttribute("aria-invalid", "true"));
     expect(price).toHaveAccessibleDescription("מחיר לא תקין.");
-    expect(price).toHaveFocus();
+    await waitFor(() => expect(price).toHaveFocus());
     expect(price).toHaveValue("free");
     expect(screen.getByLabelText("שם בעברית")).toHaveValue("עוף בתנור");
     expect(screen.getByLabelText("שם בעברית")).not.toHaveAttribute("aria-invalid");

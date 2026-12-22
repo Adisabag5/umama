@@ -9,7 +9,7 @@ import { LoadError } from "@/components/load-error";
 import { LoadingView } from "@/components/loading-view";
 import { NotRefreshedNote } from "@/components/not-refreshed-note";
 import { card } from "@/components/ui/admin-classes";
-import { adminKeys } from "@/core/admin-queries";
+import { adminKeys, ORDERS_STALE_MS } from "@/core/admin-queries";
 import { formatFriday, formatPrice } from "@/core/format";
 import { summarizeOrders } from "@/core/order-summary";
 import { formatIsraeliMobile } from "@/core/phone";
@@ -23,6 +23,7 @@ export function OrdersView() {
   const query = useQuery({
     queryKey: adminKeys.orders(picked),
     queryFn: ({ signal }) => fetchOrdersPage(picked, signal),
+    staleTime: ORDERS_STALE_MS,
   });
   if (query.isPending) return <LoadingView />;
   if (!query.data) return <LoadError retry={() => void query.refetch()} />;

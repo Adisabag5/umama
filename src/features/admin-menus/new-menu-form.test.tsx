@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithQueries } from "@/testing/admin-queries";
 import { expect, it, vi } from "vitest";
@@ -21,7 +21,7 @@ it("shows 'already has a menu' next to the date and keeps the date (U-08)", asyn
   renderWithQueries(<NewMenuForm suggested="2099-01-02" />);
   await user.click(screen.getByRole("button", { name: "יצירה" }));
   const date = await screen.findByLabelText("לשישי");
-  expect(date).toHaveAccessibleDescription("כבר יש תפריט לשישי הזה.");
+  await waitFor(() => expect(date).toHaveAccessibleDescription("כבר יש תפריט לשישי הזה."));
   expect(date).toHaveValue("2099-01-09");
   expect(screen.getByRole("checkbox")).not.toBeChecked();
 });

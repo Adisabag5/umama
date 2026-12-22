@@ -23,9 +23,14 @@ export const adminPaths = {
   dish: (id: string) => `/api/admin/dishes/${encodeURIComponent(id)}`,
 } as const;
 
-// Allowed staleness. The lists always show the kept copy at once; when it is
-// older than this, a fresh one is fetched and replaces it.
-export const LIST_STALE_MS = 5_000;
+// Allowed staleness. Until a kept copy is this old, opening its page (or coming
+// back to the tab) asks the server for nothing. After that the copy still shows
+// at once, and a fresh one replaces it. The admin's own saves always refresh.
+// Orders arrive from clients, and the menus page counts them: a minute.
+export const ORDERS_STALE_MS = 60_000;
+export const MENUS_STALE_MS = 60_000;
+// Dishes change only when Adi saves one.
+export const DISHES_STALE_MS = 5 * 60_000;
 // An edit form is reused for this long after leaving it. Then it loads again
 // before it is shown: a form that starts from old values would save them over
 // newer ones.

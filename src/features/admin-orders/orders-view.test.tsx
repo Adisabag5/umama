@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { fetchOrdersPage } from "@/browser/admin-api";
-import { adminKeys, AdminReadFailed } from "@/core/admin-queries";
+import { adminKeys, AdminReadFailed, ORDERS_STALE_MS } from "@/core/admin-queries";
 import type { AdminOrdersPage } from "@/core/admin-views";
 import type { OrderStatus } from "@/core/db-types";
 import { renderWithQueries } from "@/testing/admin-queries";
@@ -44,11 +44,22 @@ it("loads, and a failed load is an error with a retry, never an empty list (U-02
   expect(await screen.findByText(/Client 1/)).toBeInTheDocument();
 });
 
-it("back on the page: the kept orders at once, then the new ones", async () => {
+it("back on the page within a minute: the kept orders, and no request at all", () => {
+  const { client, rerender } = renderWithQueries(<p>another page</p>);
+  client.setQueryData(adminKeys.orders(null), page("new"));
+  rerender(<OrdersView />);
+  expect(screen.getByText(/Client 1/)).toBeInTheDocument();
+  expect(client.isFetching()).toBe(0);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("back on the page later: the kept orders at once, then the new ones", async () => {
   let arrive!: (page: AdminOrdersPage) => void;
   fetchMock.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
   const { client, rerender } = renderWithQueries(<p>another page</p>);
-  client.setQueryData(adminKeys.orders(null), page("new"));
+  client.setQueryData(adminKeys.orders(null), page("new"), {
+    updatedAt: Date.now() - ORDERS_STALE_MS,
+  });
   rerender(<OrdersView />);
   expect(screen.getByText(/Client 1/)).toBeInTheDocument();
   expect(screen.queryByText("טוען…")).not.toBeInTheDocument();
@@ -59,7 +70,9 @@ it("back on the page: the kept orders at once, then the new ones", async () => {
 it("when the refresh fails, keeps the orders and says they may be old", async () => {
   fetchMock.mockRejectedValue(new AdminReadFailed("read_failed"));
   const { client, rerender } = renderWithQueries(<p>another page</p>);
-  client.setQueryData(adminKeys.orders(null), page("new"));
+  client.setQueryData(adminKeys.orders(null), page("new"), {
+    updatedAt: Date.now() - ORDERS_STALE_MS,
+  });
   rerender(<OrdersView />);
   expect(await screen.findByRole("alert")).toHaveTextContent("אולי לא מעודכן");
   expect(screen.getByText(/Client 1/)).toBeInTheDocument();

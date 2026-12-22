@@ -2,7 +2,7 @@
 
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { AdminReadFailed, LIST_STALE_MS } from "@/core/admin-queries";
+import { AdminReadFailed } from "@/core/admin-queries";
 
 const isAccessError = (error: unknown): error is AdminReadFailed =>
   error instanceof AdminReadFailed && error.code !== "read_failed";
@@ -33,7 +33,6 @@ export function AdminQueryProvider({
         }),
         defaultOptions: {
           queries: {
-            staleTime: LIST_STALE_MS,
             retry: (failures, error) => !isAccessError(error) && failures < 1,
           },
         },

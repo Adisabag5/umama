@@ -9,7 +9,7 @@ import { LoadError } from "@/components/load-error";
 import { LoadingView } from "@/components/loading-view";
 import { NotRefreshedNote } from "@/components/not-refreshed-note";
 import { card, primaryButton } from "@/components/ui/admin-classes";
-import { adminKeys } from "@/core/admin-queries";
+import { adminKeys, DISHES_STALE_MS } from "@/core/admin-queries";
 import { formatPrice } from "@/core/format";
 import { DISH_CATEGORIES } from "@/core/menu";
 import { adminNoticeText, categoryLabel } from "@/i18n/admin-he";
@@ -18,6 +18,7 @@ export function DishList() {
   const query = useQuery({
     queryKey: adminKeys.dishes,
     queryFn: ({ signal }) => fetchDishes(signal),
+    staleTime: DISHES_STALE_MS,
   });
   if (query.isPending) return <LoadingView />;
   if (!query.data) return <LoadError retry={() => void query.refetch()} />;

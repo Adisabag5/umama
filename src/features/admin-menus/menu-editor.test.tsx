@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { menuErrorText } from "@/i18n/admin-he";
 import { renderWithQueries } from "@/testing/admin-queries";
 import { describe, expect, it, vi } from "vitest";
 import { adminKeys } from "@/core/admin-queries";
@@ -57,9 +58,9 @@ describe("MenuEditor field errors (U-08)", () => {
     const rows = screen.getAllByRole("listitem");
     const limitB = within(rows[1]!).getByLabelText("מקסימום");
     const limitA = within(rows[0]!).getByLabelText("מקסימום");
-    expect(limitB).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(limitB).toHaveAttribute("aria-invalid", "true"));
     expect(limitB).toHaveAccessibleDescription("מגבלת מנות לא תקינה באחת המנות.");
-    expect(limitB).toHaveFocus();
+    await waitFor(() => expect(limitB).toHaveFocus());
     expect(limitB).toHaveValue("-3");
     expect(limitA).not.toHaveAttribute("aria-invalid");
     expect(limitA).toHaveValue("7");
@@ -91,7 +92,8 @@ describe("after a save, the other admin pages show it", () => {
     );
     client.setQueryData(adminKeys.menus, {});
     await userEvent.setup().click(screen.getByRole("button", { name: "שמירה" }));
-    await screen.findByRole("button", { name: "שמירה" });
+    // The form's answer: "saved", or what went wrong.
+    await screen.findByText(result.ok ? "נשמר ✓" : menuErrorText[result.error.code]);
     expect(client.getQueryState(adminKeys.menus)?.isInvalidated).toBe(refreshed);
   });
 });

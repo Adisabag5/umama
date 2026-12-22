@@ -8,7 +8,7 @@ import { LoadError } from "@/components/load-error";
 import { LoadingView } from "@/components/loading-view";
 import { NotRefreshedNote } from "@/components/not-refreshed-note";
 import { card } from "@/components/ui/admin-classes";
-import { adminKeys } from "@/core/admin-queries";
+import { adminKeys, MENUS_STALE_MS } from "@/core/admin-queries";
 import { formatDeadline, formatFriday } from "@/core/format";
 import { adminNoticeText, menuStatusLabel } from "@/i18n/admin-he";
 import { NewMenuForm } from "./new-menu-form";
@@ -17,6 +17,7 @@ export function MenuList() {
   const query = useQuery({
     queryKey: adminKeys.menus,
     queryFn: ({ signal }) => fetchMenusPage(signal),
+    staleTime: MENUS_STALE_MS,
   });
   if (query.isPending) return <LoadingView />;
   if (!query.data) return <LoadError retry={() => void query.refetch()} />;
