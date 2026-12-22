@@ -6,7 +6,7 @@
 - **State:** active
 - **Stage:** milestone 7 (launch) is next; milestones 1–6 done. The code now follows the
   React + Next standard (branch `standard/react-next`, not merged). See "Next up" in CLAUDE.md.
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-23
 
 ## Where I stopped
 
@@ -24,6 +24,9 @@ Supabase only; the live site hasn't been checked.
 
 ## Next step
 
+Adi's order (2026-12-23): 1. finish the real menu, 2. finish the MCP server, 3. decide where
+to host. Details: "Next up" in CLAUDE.md.
+
 Adi decides the items below, then reviews and merges `standard/react-next`. Then pick: the
 UX and design pass, or the ops agent's MCP server. It imports nothing from the app, but
 under the standard it needs its own home (e.g. a top-level `mcp/` with its own lint block
@@ -33,6 +36,7 @@ directly, and can't import `server/*` (those files are `server-only`). Regenerat
 
 ## Needs Adi
 
+- Where to host: Vercel Pro or an own small server (Vercel's free plan is non-commercial).
 - Review the admin speed PR, then check it on the live site.
 - **Apply migration `0004_restore_order_limits.sql`** in Supabase → SQL Editor, before
   merging (without it, restoring a cancelled order can oversell a limited dish).

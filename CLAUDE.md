@@ -128,11 +128,19 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
    CI needs the repository variables `NEXT_PUBLIC_SUPABASE_URL` and
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the build reads the public menu).
 
-## Next up (pinned by Adi, 2026-12-15) ← start here
+## Next up (pinned by Adi, 2026-12-23) ← start here
+
+- [ ] **1. Finish the real menu** — Adi's own dishes, prices and photos (Adi does this in the admin;
+      then remove the sample dishes and the Wikimedia image hosts in `next.config.ts`).
+- [ ] **2. Finish the MCP server** (the ops agent) — started, then parked outside the repo in
+      `~/DEV/umama-parked/mcp-server-2026-12-21/`; its README says how to bring it back.
+      It needs its own top-level folder: ask Adi before adding it.
+- [ ] **3. Decide where to host** — Vercel or an own small server (Hostinger or similar),
+      by cost and by how many clients. Vercel's free plan is for non-commercial use only.
+
+Then:
 
 - [ ] **UX and design pass** — improve the client site and the admin page.
-- [ ] **Real menu** — Adi's own dishes, prices and photos (Adi does this in the admin;
-      then remove the sample dishes and the Wikimedia image hosts in `next.config.ts`).
 - [ ] **Logo** — an Umama logo (the wordmark today is Fraunces italic text).
 - [ ] **Shopping list from orders** — from a Friday's orders: the ingredients and amounts
       to buy, estimated product quantities and costs. Needs a recipes/ingredients data
@@ -174,7 +182,8 @@ After launch: client history, inventory, expenses and weekly profit.
 - **Admin data in the browser** (CA-11, 2026-12-22): keys, addresses and allowed staleness
   are in `core/admin-queries.ts`. On the first load the panel layout checks the sign-in and
   fills the cache with the three sections. After that a page shows its kept copy at once,
-  and asks again if it is older than 5 seconds, also when you come back to the tab. If
+  and asks the server only if that copy is over a minute old (dishes: five minutes), also
+  when you come back to the tab. If
   that fails, the page says it may be out of date. Edit forms are never refreshed while
   open and are kept 30 seconds after leaving, so a form doesn't start from old values.
   Wrap every admin save in `useAdminSave()`: it refreshes what is kept. `/api` is outside
