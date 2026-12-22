@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import type { EditorDish } from "@/core/menu-editor";
+import { saveMenu } from "./actions";
+import { MenuEditor } from "./menu-editor";
+
+vi.mock("./actions", () => ({ saveMenu: vi.fn(), deleteMenu: vi.fn() }));
+const saveMenuMock = vi.mocked(saveMenu);
+
+const dish = (id: string, name: string): EditorDish => ({
+  id,
+  group: "עיקריות",
+  groupOrder: 0,
+  name,
+  hidden: false,
+  regularPrice: 4500,
+  checked: true,
+  order: 0,
+  price: "",
+  limit: "10",
+});
+
+describe("MenuEditor field errors (U-08)", () => {
+  it("shows a dish's bad limit next to that dish only, and keeps every typed value", async () => {
+    saveMenuMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        code: "bad_limit",
+        fieldErrors: { limit_b: ["bad_limit"] },
+        values: {
+          status: "open",
+          order_deadline: "2099-01-01T21:00",
+          pickup_slots: "9:00",
+          dish: ["a", "b"],
+          limit_a: "7",
+          limit_b: "-3",
+        },
+      },
+    });
+    const user = userEvent.setup();
+    render(
+      <MenuEditor
+        menuId="m"
+        deadline="2099-01-01T22:00"
+        slots="12:00–13:00"
+        status="draft"
+        dishes={[dish("a", "עוף"), dish("b", "אורז")]}
+        canDelete={false}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "שמירה" }));
+
+    const rows = screen.getAllByRole("listitem");
+    const limitB = within(rows[1]!).getByLabelText("מקסימום");
+    const limitA = within(rows[0]!).getByLabelText("מקסימום");
+    expect(limitB).toHaveAttribute("aria-invalid", "true");
+    expect(limitB).toHaveAccessibleDescription("מגבלת מנות לא תקינה באחת המנות.");
+    expect(limitB).toHaveFocus();
+    expect(limitB).toHaveValue("-3");
+    expect(limitA).not.toHaveAttribute("aria-invalid");
+    expect(limitA).toHaveValue("7");
+    expect(screen.getByLabelText("ההזמנות נסגרות ב-")).toHaveValue("2099-01-01T21:00");
+    expect(screen.getByRole("radio", { name: "פתוח להזמנות" })).toBeChecked();
+  });
+});

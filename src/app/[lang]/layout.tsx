@@ -1,27 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { directionOf, hasLocale, locales } from "@/i18n/config";
+import { directionOf, hasLocale, LOCALES } from "@/core/locale";
 import { getDictionary } from "@/i18n/dictionaries";
-import { fraunces, rubik } from "../fonts";
-import "../globals.css";
+import { fraunces, rubik } from "@/styles/fonts";
+import "@/styles/globals.css";
 
 export function generateStaticParams() {
-  return locales.map((lang) => ({ lang }));
+  return LOCALES.map((lang) => ({ lang }));
 }
 
-export async function generateMetadata({
-  params,
-}: LayoutProps<"/[lang]">): Promise<Metadata> {
+export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
   const dict = await getDictionary(lang);
   return { title: dict.meta.title, description: dict.meta.description };
 }
 
-export default async function RootLayout({
-  children,
-  params,
-}: LayoutProps<"/[lang]">) {
+export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
 

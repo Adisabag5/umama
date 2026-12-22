@@ -1,5 +1,5 @@
 import "server-only";
-import type { Locale } from "./config";
+import type { Locale } from "@/core/locale";
 
 const dictionaries = {
   he: () => import("./dictionaries/he.json").then((m) => m.default),
@@ -8,5 +8,4 @@ const dictionaries = {
 
 export type Dictionary = Awaited<ReturnType<(typeof dictionaries)["he"]>>;
 
-export const getDictionary = (locale: Locale): Promise<Dictionary> =>
-  dictionaries[locale]();
+export const getDictionary = (locale: Locale): Promise<Dictionary> => dictionaries[locale]();

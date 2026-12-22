@@ -1,0 +1,18 @@
+@import "tailwindcss";
+/* Tailwind looks for class names in the repo; the CI settings are not UI. */
+@source not "../../.github";
+@import "./tokens.css";
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-rubik), Arial, sans-serif;
+}
+
+/* Scrolls, but shows no scroll bar (the dish list and the group tabs). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

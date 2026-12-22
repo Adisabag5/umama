@@ -4,21 +4,96 @@
 
 Umama (אומאמא) is Adi's one-person home-food business: home-cooked food for Friday,
 ordered during the week and picked up on Friday. This repo is its website: a public
-menu and order page for clients, and later an admin page for running the business.
+menu and order page for clients, and an admin page for running the business.
+
+## Standard
+
+@~/DEV/claude/conventions/react-next.md
+
+capabilities: accounts, persistent_data, i18n, rtl, production
+(not: external_effects — WhatsApp is a `wa.me` link the client opens; the app sends
+nothing itself; not: webhooks, client_sync)
+
+## Choices
+
+- Import-boundary lint: eslint-plugin-boundaries (`eslint.config.mjs`), plus `import/no-cycle`,
+  no `../` imports (`@/` across folders), and no Node modules in `core/`; all source
+  extensions. `src/testing/lint-rules.test.ts` proves each forbidden import fails (U-16)
+- Headless UI: (not chosen yet)
+- Sign-in: Supabase Auth (email + password, `@supabase/ssr`)
+
+## Exceptions
+
+Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
+
+- **UI-10, UI-5 (admin):** the admin is Hebrew only (decided 2026-12-15), so its labels
+  are written in the components; the shared labels and every error text live in
+  `src/i18n/admin-he.ts`. A dictionary comes if the admin ever needs a second
+  language (2026-12-21).
+- **DA-4:** `next.config.ts` reads `NEXT_PUBLIC_SUPABASE_URL` itself (image host for dish
+  photos): it loads before the app and can't import `server/env.ts` (2026-12-21).
+- **CA-13 — Needs Adi:** there is one Supabase project (production). CI no longer uses
+  it: builds and browser tests run on a throwaway stack (`supabase/test-db/stack.sh`,
+  Postgres + PostgREST from the migrations), and CI is given no Supabase settings.
+  Vercel Preview still has no safe database: don't give it the production settings; it
+  needs a separate test Supabase project (2026-12-21).
+- **§7 e2e:** `pnpm e2e` runs only against a database carrying the test marker
+  (`e2e/check-test-database.mjs`), never `.env.local`. The throwaway stack has no Supabase
+  Auth or Storage, so journeys that sign in (the admin) or upload wait for a test
+  Supabase project; signed-out pages, the public menu and ordering can be tested now
+  (2026-12-21).
+- **CA-6:** no backup has been restored and checked yet. Do it before launch (2026-12-21).
+- **CA-3:** no shared-store rate limits. Sign-in relies on Supabase Auth's own limits;
+  orders are limited by `place_order()` to 3 per phone per hour (not per visitor)
+  (2026-12-21).
+- **DA-10:** saving a menu (menu row, then its dishes), deleting a dish (off menus, then
+  the dish) and copying last week's dishes are separate writes, not one transaction.
+  Fixing it needs database functions (a new migration; ask Adi). Until then each step is
+  checked and nothing fails silently: every read a write depends on happens first; a
+  failed copy deletes the new menu again (or, if that fails too, the editor says the
+  dishes weren't copied); a menu save adds the chosen dishes before removing dropped
+  ones, and refreshes the caches whenever the menu row saved (2026-12-21).
+- **DA-5:** admin lists (one Friday's orders, all dishes, all menus in the Friday picker)
+  have no pagination: a one-person business has tens of rows (2026-12-21).
+- **UI-15, UI-12:** the order form is a hand-built full-screen sheet (no Escape, focus is
+  not returned on close) until the headless UI library is chosen (2026-12-21).
+- **CA-1:** the Supabase session cookie is readable by browser code, because the admin's
+  photo upload uses the browser client (`src/browser/supabase/`) (2026-12-21).
+- **UI-4, CA-15, CA-16:** the admin has an `error.tsx` with retry (a failed read
+  throws, see `server/supabase/read.ts`); the public pages have no `error.tsx` /
+  `global-error.tsx` yet, and there is no error tracking and no performance baseline
+  yet. Before launch (2026-12-21).
 
 ## Decisions (2026-12-14)
 
 - **Stack:** Next.js (App Router, TypeScript, Tailwind v4) on **Vercel**; **Supabase**
-  (Postgres + Auth) for data. pnpm.
-- **Languages:** Hebrew (default, RTL) and English. Every page lives under `/he` or `/en`
-  (`src/app/[lang]/`); `src/proxy.ts` sends paths without a locale to `/he`.
-  Text comes from `src/i18n/dictionaries/{he,en}.json` — no hardcoded UI strings.
-  Use logical CSS (`ms-`/`me-`/`ps-`/`pe-`, `start`/`end`), never `left`/`right`,
-  so layouts flip correctly in RTL.
+  (Postgres + Auth) for data. pnpm. Node 24 (`.nvmrc`).
+- **Languages:** Hebrew (default, RTL) and English. Every client page lives under `/he` or
+  `/en` (`src/app/[lang]/`); `src/proxy.ts` sends paths without a locale to `/he`.
+  Text: `src/i18n/dictionaries/{he,en}.json`.
 - **Ordering:** pickup only. An order is saved in Supabase, then WhatsApp opens to Adi's
   number with the order pre-typed (a `wa.me` link — no WhatsApp Business API in v1).
-- **Prices are computed on the server.** Never trust a price or total sent by the browser.
-  A price is copied onto the order item when the order is placed.
+  The message holds only the order number and the dishes, because it travels in a URL;
+  name, phone, notes and pickup time are read in the admin (decided 2026-12-21).
+- **Prices:** `place_order()` in the database prices every order; the browser sends only
+  dish ids and quantities. A price is copied onto the order item when the order is placed.
+
+## Code map
+
+- `src/app/` — routes only. `[lang]/` the public menu; `admin/` the admin (its own root
+  layout, Hebrew, no locale; `(panel)/` the signed-in pages).
+- `src/features/` — `menu` (menu, cart, order form, `placeOrder`), `admin-auth`,
+  `admin-orders`, `admin-menus`, `admin-dishes`. Each `actions.ts` holds the Server Actions.
+- `src/server/` — `env.ts` (settings, checked with Zod; the secret key only when the admin
+  client needs it and at server start, never at build), `supabase/` (clients and the
+  proxy's session refresh), `menu/current-menu.ts` (`getCurrentMenu()`, cached ~1 minute,
+  tag `menu`), `orders/place-order.ts`, `admin/` (`requireAdmin()` and the admin's reads
+  and writes).
+- `src/browser/supabase/` — the browser client (dish photo upload).
+- `src/core/` — types, Zod schemas (`schemas/`), prices, phone numbers, Israel time, the
+  WhatsApp message, the order summary.
+- `src/i18n/`, `src/styles/` (`tokens.css`, `globals.css`, `fonts.ts`),
+  `src/testing/` (the fake Supabase for tests), `e2e/` (Playwright).
 
 ## Roadmap to launch (v1)
 
@@ -27,19 +102,21 @@ menu and order page for clients, and later an admin page for running the busines
 3. Data model — `supabase/migrations/0001_init.sql`: dishes (in groups: mains / sides /
    salads & extras), menus (one per Friday: deadline, pickup slots, draft/open/closed),
    menu items (week price, portion limit), clients (unique by phone), orders + items. ✓
-4. Public menu page — `getCurrentMenu()` in `src/lib/menu.ts`: the nearest open/closed
-   menu, cached ~1 minute; open / orders-closed / no-menu states. ✓
+4. Public menu page — `getCurrentMenu()`: the nearest open/closed menu; open /
+   orders-closed / no-menu states. ✓
 5. Order flow — cart → form → `placeOrder` server action → `place_order()` in the
    database (0002) saves it atomically → WhatsApp button with the order typed out.
    Trap field + 3 orders/phone/hour. Tested end to end 2026-12-15. ✓
 6. Minimal admin — `/admin`, Hebrew only (no locale), email + password sign-in
-   (`@supabase/ssr`, one account, sign-ups off). Orders per Friday with statuses and
-   a "what to cook" count; weekly menus (create as draft, copy last week's dishes,
-   deadline, pickup times, open/close); dishes (add, edit, hide, delete if never
-   ordered, photo upload). Adi checked every flow 2026-12-15. ✓
+   (one account, sign-ups off). Orders per Friday with statuses and a "what to cook"
+   count; weekly menus (create as draft, copy last week's dishes, deadline, pickup times,
+   open/close); dishes (add, edit, hide, delete if never ordered, photo upload). Adi
+   checked every flow 2026-12-15. ✓
 7. Launch — domain, privacy note, WhatsApp share preview image, real-phone testing.
    Vercel is not connected yet (env vars: all four from `.env.example`; mark
-   `SUPABASE_SECRET_KEY` Sensitive; Production + Preview).
+   `SUPABASE_SECRET_KEY` Sensitive; Production only until CA-13 above is settled).
+   CI needs the repository variables `NEXT_PUBLIC_SUPABASE_URL` and
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the build reads the public menu).
 
 ## Next up (pinned by Adi, 2026-12-15) ← start here
 
@@ -59,32 +136,82 @@ After launch: client history, inventory, expenses and weekly profit.
   order by pasting into Supabase → SQL Editor (no Supabase CLI). Never edit an applied
   migration; add a new numbered file. `supabase/seed/sample_menu.sql` is optional sample
   data (stock photos) for trying the site.
-- Keep `src/lib/db-types.ts` in step with the tables.
+- Keep `src/core/db-types.ts` in step with the tables.
 - Money is integer **agorot** (₪45 = 4500) everywhere in the database.
 - Public reads go through `publicSupabase()` (publishable key, limited by row-level
-  security to active dishes and open/closed menus). Writes of orders/clients go through
-  `adminSupabase()` (secret key, server-only). Never send the secret key to the browser.
+  security to active dishes and open/closed menus). Orders are saved through
+  `adminSupabase()` (secret key, server only).
 - Orders are only ever saved through `place_order()` (it locks the menu, re-prices and
   checks limits); never insert into `orders` directly from app code.
+- Restoring a cancelled order is checked by the database (0004, a trigger on
+  `orders.status`): it takes the same menu lock as `place_order()` and refuses with
+  `sold_out` if the order's portions were taken meanwhile.
+- **Database tests** (`pnpm test:db`, needs Docker): `supabase/test-db/` builds a
+  throwaway local Postgres from `supabase-stubs.sql` (the few Supabase pieces the
+  migrations use) plus every migration, loads `fixture.sql`, and runs each test in
+  `tests/` (`.sql`: raise to fail; `.sh`: for races between two sessions). It never
+  touches Supabase. Add a test there for every rule the database enforces.
 - Admin access (0003): a signed-in user listed in `admins` may read and change every
   table through `serverSupabase()` (the user's own session; RLS checks `is_admin()`).
-  Every admin page and action starts with `requireAdmin()`; the proxy also sends
-  signed-out visitors to `/admin/login`. A dish can be deleted only if it was never ordered
-  (it is taken off menus first); an ordered dish can only be hidden. Admin saves call `updateTag("menu")` so the public page updates now.
+  Every admin page and admin read calls `requireAdmin()`. Every admin action calls it
+  first (before reading the form) and passes the verified client (`AdminSupabase`) to the
+  `server/admin` write, which can't be called without one — one check per save. The proxy
+  also sends signed-out visitors to `/admin/login`. A dish can be deleted only if it was
+  never ordered (it is taken off menus first); an ordered dish can only be hidden. Admin
+  saves call `updateTag("menu")` so the public page updates now.
 - Dish photos go to the public `dish-photos` storage bucket, shrunk in the browser to
-  1600px JPEG before upload.
+  1600px JPEG before upload. The server accepts a photo only if `dishPhotoName()`
+  (`core/dish-photo.ts`) says it is one file at the top of this project's bucket, or —
+  for an existing dish — it is the outside photo the stored dish already has (U-04).
+  Uploads (`browser/supabase/dish-photos.ts`) are numbered: a replaced, removed or
+  abandoned upload is ignored and its file deleted (best effort), and the dish can't be
+  saved while one runs (U-09). Files can still be left unused (a photo uploaded and the
+  form closed without saving, or a failed cleanup); they are public and harmless, and a
+  cleanup of files no dish points at can be done by hand in Supabase Storage.
+- **Logs** (CA-14, U-10): only through `logFailure(operation, error, code?)` in
+  `server/log.ts` — one JSON line with the operation and an error code. Never
+  `console.*` elsewhere, never a provider message or exception (they can quote a
+  client's name, phone or notes). Thrown read errors name only the operation.
+- **Admin forms** (U-08): actions return `fieldErrors` keyed by the form's input names
+  (`invalid(..., inputName)`; nested menu dishes become `price_<id>` / `limit_<id>`) and
+  the typed `values` (`formValues`, never passwords). Forms use `useFormErrors`
+  (`components/ui/`): error text under its field linked by `aria-describedby`,
+  `aria-invalid`, focus on the first invalid field, values kept after React's form
+  reset. Sign-in is public, so it gets a code only and keeps the email in the browser.
+- **Failed reads are never empty data** (U-02): admin reads go through `rowsOf` /
+  `rowOrNull` / `countOf` (`server/supabase/read.ts`), which log and throw, so the page
+  shows its error screen instead of a list or editor missing rows. A write that depends
+  on a read (delete a dish or menu, create a menu) stops if that read fails.
 - A menu item can point at a hidden dish; always join `menu_items` to `dishes` so hidden
   dishes drop out.
 
-## Working with Adi
+## How work arrives (same process as Pulse, set up 2026-12-21)
 
-Adi decides. Ask before adding dependencies, changing the data model or scope, or
-anything hard to undo. Keep updates short and plain.
+Issues are the task queue. **Adi decides what the tasks are** — don't file issues from your
+own reading of what could be done.
+
+```
+Adi opens an issue  →  branch <type>/<issue-number>-<slug>  →  PR with "Closes #<n>"
+```
+
+- Issue forms: **Task** (outcome, acceptance checks, out of scope → `ready`) and **Idea**
+  (→ `needs-spec`). Labels: `ready`, `needs-spec`, `blocked`, `needs-adi`.
+- `main` is protected: a PR is required and CI (`check`; `e2e` is skipped until the test
+  Supabase project exists) must pass. Review threads must be resolved before merge. No
+  approval is required (GitHub forbids approving your own PR, and Adi is the only human
+  here). Never push to `main` directly.
+- **Never merge a PR.** Opening it and getting CI green is where the work stops; Adi merges.
+- The PR follows `.github/pull_request_template.md`: what changed, why, what was actually
+  run (not "tested locally"), and what deserves a reviewer's attention.
 
 ## Commands
 
 ```bash
-pnpm dev      # dev server
-pnpm build    # production build
-pnpm lint     # eslint
+pnpm dev        # dev server
+pnpm check      # lint + format:check + typecheck + test + build (run before "done")
+pnpm test       # Vitest (Supabase is faked; the network is blocked)
+pnpm format     # Prettier
+pnpm test:db    # database tests on a throwaway local Postgres (Docker)
+pnpm e2e        # Playwright — only against a marked test database, e.g.:
+                # eval "$(supabase/test-db/stack.sh up | sed 's/^/export /')" && pnpm e2e
 ```

@@ -1,0 +1,11 @@
+.next
+node_modules
+pnpm-lock.yaml
+next-env.d.ts
+playwright-report
+test-results
+coverage
+# Written by `next dev` (see AGENTS.md itself).
+AGENTS.md
+# SQL is applied by hand in Supabase; keep it as written.
+supabase

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LoginForm } from "./login-form";
+import { LoginForm } from "@/features/admin-auth/login-form";
 
 export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (
@@ -19,9 +19,5 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
 
 async function Form({ searchParams }: Pick<PageProps<"/admin/login">, "searchParams">) {
   const { error } = await searchParams;
-  return (
-    <LoginForm
-      notice={error === "not_admin" ? "לחשבון הזה אין הרשאת ניהול." : null}
-    />
-  );
+  return <LoginForm notAdmin={error === "not_admin"} />;
 }

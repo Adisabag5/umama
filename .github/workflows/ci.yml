@@ -1,0 +1,64 @@
+# CI (TO-3): every pull request and every push to main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check # required by main's branch protection: keep this name
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version from package.json#packageManager
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The build prerenders the public menu, so it reads a database. CI uses
+      # a throwaway one on the runner, built from the migrations (U-03,
+      # CA-13): no Supabase settings — test or production — are given to CI.
+      - name: Start the throwaway database
+        run: supabase/test-db/stack.sh up >> "$GITHUB_ENV"
+      - run: pnpm check
+        env:
+          NEXT_PUBLIC_WHATSAPP_NUMBER: ""
+      - run: pnpm audit
+      - name: Database tests (persistence invariants on a throwaway Postgres)
+        run: pnpm test:db
+
+  e2e:
+    name: e2e # required by main's branch protection: keep this name
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Playwright checks this database carries the test marker before it
+      # starts (e2e/check-test-database.mjs).
+      - name: Start the throwaway database
+        run: supabase/test-db/stack.sh up >> "$GITHUB_ENV"
+      - run: pnpm e2e
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

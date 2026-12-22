@@ -1,20 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin/session";
-import { categoryLabel } from "@/lib/admin/labels";
-import { categories } from "@/lib/menu";
-import type { DishRow } from "@/lib/db-types";
-import { formatPrice } from "@/lib/format";
-import { card, primaryButton } from "../../ui";
+import { formatPrice } from "@/core/format";
+import { DISH_CATEGORIES } from "@/core/menu";
+import { card, primaryButton } from "@/components/ui/admin-classes";
+import { EmptyNote } from "@/components/empty-note";
+import { adminNoticeText, categoryLabel } from "@/i18n/admin-he";
+import { listDishes } from "@/server/admin/dishes";
+import { requireAdmin } from "@/server/admin/session";
 
 export default async function DishesPage() {
-  const supabase = await requireAdmin();
-  const { data: dishes } = await supabase
-    .from("dishes")
-    .select("id, category, name_he, note_he, price_agorot, photo_url, active, sort_order")
-    .order("sort_order")
-    .order("name_he")
-    .returns<Pick<DishRow, "id" | "category" | "name_he" | "note_he" | "price_agorot" | "photo_url" | "active" | "sort_order">[]>();
+  await requireAdmin();
+  const dishes = await listDishes();
 
   return (
     <main className="flex flex-col gap-5 pt-5">
@@ -24,8 +20,9 @@ export default async function DishesPage() {
           + מנה חדשה
         </Link>
       </div>
-      {categories.map((category) => {
-        const list = (dishes ?? []).filter((d) => d.category === category);
+      {dishes.length === 0 && <EmptyNote>{adminNoticeText.noDishes}</EmptyNote>}
+      {DISH_CATEGORIES.map((category) => {
+        const list = dishes.filter((d) => d.category === category);
         if (!list.length) return null;
         return (
           <section key={category}>
@@ -39,7 +36,13 @@ export default async function DishesPage() {
                   >
                     <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-surface-soft">
                       {d.photo_url && (
-                        <Image src={d.photo_url} alt="" fill sizes="56px" className="object-cover" />
+                        <Image
+                          src={d.photo_url}
+                          alt=""
+                          fill
+                          sizes="56px"
+                          className="object-cover"
+                        />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -47,7 +50,7 @@ export default async function DishesPage() {
                       <p className="truncate text-sm text-ink-muted">{d.note_he}</p>
                     </div>
                     <div className="text-end">
-                      <p className="font-medium">{formatPrice(d.price_agorot)}</p>
+                      <p className="font-medium">{formatPrice(d.price_agorot, "he")}</p>
                       {!d.active && <p className="text-xs text-ink-muted">מוסתרת</p>}
                     </div>
                   </Link>

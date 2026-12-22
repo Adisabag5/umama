@@ -1,58 +1,40 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin/session";
-import { orderStatusLabel } from "@/lib/admin/labels";
-import type { MenuRow, OrderRow, OrderItemRow, ClientRow } from "@/lib/db-types";
-import { formatFriday, formatPrice, KITCHEN_TIME_ZONE } from "@/lib/format";
-import { formatIsraeliMobile } from "@/lib/phone";
-import { card } from "../ui";
-import { OrderStatusSelect } from "./order-status";
-
-type OrderWithDetails = OrderRow & {
-  clients: Pick<ClientRow, "name" | "phone" | "notes">;
-  order_items: Pick<OrderItemRow, "dish_id" | "dish_name_he" | "quantity">[];
-};
+import { formatFriday, formatPrice } from "@/core/format";
+import { israelToday } from "@/core/kitchen-time";
+import { pickOrdersMenu, summarizeOrders } from "@/core/order-summary";
+import { formatIsraeliMobile } from "@/core/phone";
+import { card } from "@/components/ui/admin-classes";
+import { EmptyNote } from "@/components/empty-note";
+import { OrderStatusSelect } from "@/features/admin-orders/order-status-select";
+import { Stat } from "@/features/admin-orders/stat";
+import { orderStatusLabel } from "@/i18n/admin-he";
+import { listMenuChoices, listOrders } from "@/server/admin/orders";
+import { requireAdmin } from "@/server/admin/session";
 
 // Orders for one Friday: the nearest upcoming menu unless ?menu= picks another.
 export default async function OrdersPage({ searchParams }: PageProps<"/admin">) {
-  const supabase = await requireAdmin();
+  await requireAdmin();
   const { menu: menuParam } = await searchParams;
+  const menus = await listMenuChoices();
+  const menu = pickOrdersMenu(
+    menus,
+    typeof menuParam === "string" ? menuParam : undefined,
+    israelToday(),
+  );
 
-  const { data: menus } = await supabase
-    .from("menus")
-    .select("id, friday_date, status")
-    .order("friday_date", { ascending: false })
-    .returns<Pick<MenuRow, "id" | "friday_date" | "status">[]>();
-
-  if (!menus?.length) {
+  if (!menu) {
     return (
-      <Empty>
-        עוד אין תפריטים. <Link href="/admin/menus" className="underline">ליצירת תפריט ראשון</Link>
-      </Empty>
+      <EmptyNote>
+        עוד אין תפריטים.{" "}
+        <Link href="/admin/menus" className="underline">
+          ליצירת תפריט ראשון
+        </Link>
+      </EmptyNote>
     );
   }
 
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: KITCHEN_TIME_ZONE }).format(new Date());
-  const upcoming = [...menus].reverse().find((m) => m.friday_date >= today);
-  const menu =
-    menus.find((m) => m.id === menuParam) ?? upcoming ?? menus[0];
-
-  const { data: orders } = await supabase
-    .from("orders")
-    .select("*, clients(name, phone, notes), order_items(dish_id, dish_name_he, quantity)")
-    .eq("menu_id", menu.id)
-    .order("number", { ascending: true })
-    .returns<OrderWithDetails[]>();
-
-  const active = (orders ?? []).filter((o) => o.status !== "cancelled");
-  const revenue = active.reduce((sum, o) => sum + o.total_agorot, 0);
-  const toCook = new Map<string, { name: string; quantity: number }>();
-  for (const o of active) {
-    for (const i of o.order_items) {
-      const row = toCook.get(i.dish_id) ?? { name: i.dish_name_he, quantity: 0 };
-      row.quantity += i.quantity;
-      toCook.set(i.dish_id, row);
-    }
-  }
+  const orders = await listOrders(menu.id);
+  const summary = summarizeOrders(orders);
 
   return (
     <main className="flex flex-col gap-5 pt-5">
@@ -72,29 +54,30 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Stat label="הזמנות" value={String(active.length)} />
-        <Stat label="סה״כ הכנסות" value={formatPrice(revenue)} />
-        <Stat label="שולמו" value={String(active.filter((o) => o.status === "paid" || o.status === "picked_up").length)} />
+        <Stat label="הזמנות" value={String(summary.activeCount)} />
+        <Stat label="סה״כ הכנסות" value={formatPrice(summary.revenueAgorot, "he")} />
+        <Stat label="שולמו" value={String(summary.paidCount)} />
       </div>
 
-      {toCook.size > 0 && (
+      {summary.toCook.length > 0 && (
         <section className={card}>
           <h2 className="mb-2 font-medium">מה לבשל</h2>
           <ul className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
-            {[...toCook.values()]
-              .sort((a, b) => b.quantity - a.quantity)
-              .map((d) => (
-                <li key={d.name} className="flex justify-between gap-3 border-b border-line py-1 last:border-0">
-                  <span>{d.name}</span>
-                  <span className="font-bold">× {d.quantity}</span>
-                </li>
-              ))}
+            {summary.toCook.map((d) => (
+              <li
+                key={d.name}
+                className="flex justify-between gap-3 border-b border-line py-1 last:border-0"
+              >
+                <span>{d.name}</span>
+                <span className="font-bold">× {d.quantity}</span>
+              </li>
+            ))}
           </ul>
         </section>
       )}
 
-      {!orders?.length ? (
-        <Empty>עוד אין הזמנות לשישי הזה.</Empty>
+      {!orders.length ? (
+        <EmptyNote>עוד אין הזמנות לשישי הזה.</EmptyNote>
       ) : (
         <ul className="flex flex-col gap-3">
           {orders.map((o) => (
@@ -135,7 +118,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
               )}
               <p className="mt-2 flex justify-between text-sm">
                 <span className="text-ink-muted">{orderStatusLabel[o.status]}</span>
-                <span className="font-bold">{formatPrice(o.total_agorot)}</span>
+                <span className="font-bold">{formatPrice(o.total_agorot, "he")}</span>
               </p>
             </li>
           ))}
@@ -143,17 +126,4 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
       )}
     </main>
   );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl bg-surface-soft px-4 py-3">
-      <p className="text-xs text-ink-muted">{label}</p>
-      <p className="mt-1 text-xl font-medium">{value}</p>
-    </div>
-  );
-}
-
-function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="py-10 text-center text-ink-muted">{children}</p>;
 }
