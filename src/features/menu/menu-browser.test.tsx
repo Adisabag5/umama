@@ -10,8 +10,9 @@ import { MenuBrowser, type MenuDish } from "./menu-browser";
 vi.mock("./actions", () => ({ placeOrder: vi.fn() }));
 
 // jsdom has no scrolling.
+const scrollTo = vi.fn();
 beforeAll(() => {
-  Element.prototype.scrollTo = vi.fn();
+  Element.prototype.scrollTo = scrollTo;
 });
 
 const dish = (id: string, change: Partial<MenuDish> = {}): MenuDish => ({
@@ -26,28 +27,28 @@ const dish = (id: string, change: Partial<MenuDish> = {}): MenuDish => ({
   ...change,
 });
 
-function renderMenu(dishes: MenuDish[], ordersOpen = true) {
-  return render(
-    <MenuBrowser
-      lang="en"
-      menuId="menu"
-      pickupSlots={["12:00–13:00"]}
-      categories={[
-        { id: "mains", label: "Main dishes" },
-        { id: "sides", label: "On the side" },
-      ]}
-      dishes={dishes}
-      labels={{
-        groups: en.home.menuTitle,
-        add: en.home.add,
-        about: en.home.about,
-        orderBar: en.home.orderBar,
-      }}
-      t={en.order}
-      ordersOpen={ordersOpen}
-    />,
-  );
-}
+const menuOf = (dishes: MenuDish[], ordersOpen = true) => (
+  <MenuBrowser
+    lang="en"
+    menuId="menu"
+    pickupSlots={["12:00–13:00"]}
+    categories={[
+      { id: "mains", label: "Main dishes" },
+      { id: "sides", label: "On the side" },
+    ]}
+    dishes={dishes}
+    labels={{
+      groups: en.home.menuTitle,
+      add: en.home.add,
+      about: en.home.about,
+      orderBar: en.home.orderBar,
+    }}
+    t={en.order}
+    ordersOpen={ordersOpen}
+  />
+);
+
+const renderMenu = (dishes: MenuDish[], ordersOpen = true) => render(menuOf(dishes, ordersOpen));
 
 const card = (name: string) => screen.getByRole("heading", { name }).closest("li")!;
 
@@ -171,5 +172,86 @@ describe("MenuBrowser", () => {
     await order();
     await screen.findByText(en.order.successTitle);
     expect(sentId()).not.toBe(first);
+  });
+
+  it("scrolls the dishes to the top when a tab is tapped, also the open one", async () => {
+    const user = userEvent.setup();
+    renderMenu([dish("Chicken"), dish("Rice", { category: "sides" })]);
+
+    await user.click(screen.getByRole("tab", { name: "Main dishes" }));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("tab", { name: "On the side" }));
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 0 });
+    expect(scrollTo.mock.contexts.at(-1)).toBe(screen.getByRole("tabpanel"));
+  });
+
+  it("stops at 20 portions of a dish without a limit", async () => {
+    const user = userEvent.setup();
+    renderMenu([dish("Chicken")]);
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    const more = screen.getByRole("button", { name: "Add one more: Chicken" });
+    for (let i = 0; i < 18; i++) await user.click(more);
+    expect(more).toBeEnabled();
+    await user.click(more);
+    expect(more).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Your order/ })).toHaveTextContent("Your order (20)");
+  });
+
+  it("says how many portions are left only when they are few", () => {
+    renderMenu([dish("Chicken", { portionsLeft: 5 }), dish("Beef", { portionsLeft: 6 })]);
+    expect(screen.getByText("5 left")).toBeInTheDocument();
+    expect(screen.queryByText("6 left")).not.toBeInTheDocument();
+  });
+
+  it("loads only the group's first photo right away", () => {
+    renderMenu([dish("Chicken", { photo: "/a.jpg" }), dish("Beef", { photo: "/b.jpg" })]);
+    expect(screen.getByRole("img", { name: "Chicken" })).toHaveAttribute("loading", "eager");
+    expect(screen.getByRole("img", { name: "Beef" })).toHaveAttribute("loading", "lazy");
+  });
+
+  it("offers no way to order once orders close, even with dishes in the cart", async () => {
+    const user = userEvent.setup();
+    const dishes = [dish("Chicken")];
+    const { rerender } = renderMenu(dishes);
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByRole("button", { name: /Your order/ })).toBeInTheDocument();
+    rerender(menuOf(dishes, false));
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("closing the order form forgets what was typed and keeps the cart", async () => {
+    const user = userEvent.setup();
+    renderMenu([dish("Chicken")]);
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: /Your order/ }));
+    await user.type(screen.getByLabelText("Name"), "Dana");
+    await user.click(screen.getByRole("button", { name: en.order.back }));
+    await user.click(screen.getByRole("button", { name: /Your order/ }));
+    expect(screen.getByLabelText("Name")).toHaveValue("");
+  });
+
+  it("keeps a cart that changed while the order was being sent", async () => {
+    let answer!: (r: Awaited<ReturnType<typeof placeOrder>>) => void;
+    vi.mocked(placeOrder).mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    const user = userEvent.setup();
+    renderMenu([dish("Chicken")]);
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: /Your order/ }));
+    await user.type(screen.getByLabelText("Name"), "Dana");
+    await user.type(screen.getByLabelText("Mobile phone"), "050-123-4567");
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+
+    // The menu behind the form can still be reached by keyboard.
+    await user.click(screen.getByRole("button", { name: "Add one more: Chicken" }));
+    answer({
+      ok: true,
+      data: { number: 9, totalAgorot: 4500, changed: false, whatsappUrl: null },
+    });
+    expect(await screen.findByText(en.order.successTitle)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: en.order.back }));
+    expect(screen.getByRole("button", { name: /Your order/ })).toHaveTextContent("Your order (2)");
   });
 });

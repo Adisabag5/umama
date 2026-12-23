@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
@@ -233,6 +233,43 @@ describe("OrderSheet", () => {
     await user.click(screen.getByRole("button", { name: /Send order/ }));
     expect(await screen.findByText(en.order.savedEarlier)).toBeInTheDocument();
     expect(screen.getByText(/Order #5/)).toHaveTextContent("Order #5 · ₪45");
+  });
+
+  it("keeps showing the last error while the order is sent again", async () => {
+    const user = userEvent.setup();
+    placeOrderMock.mockResolvedValueOnce({ ok: false, error: { code: "server_error" } });
+    renderSheet(["12:00–13:00"]);
+    await fillIn(user);
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+    await screen.findByRole("alert");
+
+    const answer = slowAnswer();
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+    expect(await screen.findByRole("button", { name: en.order.sending })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent(en.order.errors.server_error);
+    await answer({ ok: false, error: { code: "sold_out" } });
+    expect(screen.getByRole("alert")).toHaveTextContent(en.order.errors.sold_out);
+  });
+
+  it("a bot's trap field stays filled after a refusal, so its next try fails too", async () => {
+    const user = userEvent.setup();
+    placeOrderMock.mockResolvedValue({ ok: false, error: { code: "invalid_order" } });
+    renderSheet(["12:00–13:00"]);
+    await fillIn(user);
+    const trap = screen
+      .getAllByRole("textbox", { hidden: true })
+      .find((el) => el.getAttribute("name") === "website")!;
+    fireEvent.change(trap, { target: { value: "spam" } });
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+    await screen.findByRole("alert");
+    await user.click(await screen.findByRole("button", { name: /Send order/ }));
+    expect(placeOrderMock).toHaveBeenCalledTimes(2);
+    expect(sentFields()).toContainEqual(["website", "spam"]);
+  });
+
+  it("shows pickup times left to right, whatever the page language", () => {
+    renderSheet(["12:00–13:00"]);
+    expect(screen.getByText("12:00–13:00")).toHaveAttribute("dir", "ltr");
   });
 
   it("shows prices the Hebrew way on a Hebrew page (U-17)", () => {
