@@ -17,6 +17,7 @@ export type CartLine = {
 
 type Props = {
   lang: Locale;
+  requestId: string; // the same for every retry of this order
   menuId: string;
   pickupSlots: string[];
   lines: CartLine[];
@@ -32,7 +33,16 @@ const field =
 // The order form over the whole screen, then the confirmation with the
 // WhatsApp button. A <form action> with useActionState (U-12): while it sends,
 // it can't be sent again or closed, so the answer always lands here.
-export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPlaced }: Props) {
+export function OrderSheet({
+  lang,
+  requestId,
+  menuId,
+  pickupSlots,
+  lines,
+  t,
+  onClose,
+  onPlaced,
+}: Props) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [pickupSlot, setPickupSlot] = useState(pickupSlots.length === 1 ? pickupSlots[0] : "");
@@ -41,7 +51,14 @@ export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPla
   const [result, action, pending] = useActionState(
     async (previous: PlaceOrderResult | null, form: FormData): Promise<PlaceOrderResult> => {
       if (!form.get("pickupSlot")) return { ok: false, error: { code: "bad_pickup_slot" } };
-      const r = await placeOrder(previous, form);
+      let r: PlaceOrderResult;
+      try {
+        r = await placeOrder(previous, form);
+      } catch {
+        // No answer: the order may be saved or not. Trying again is safe, the
+        // same requestId is never saved twice.
+        return { ok: false, error: { code: "connection_failed" } };
+      }
       if (r.ok) onPlaced(submittedCart(form));
       return r;
     },
@@ -59,6 +76,11 @@ export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPla
             {t.successNumber.replace("{number}", String(result.data.number))} ·{" "}
             {formatPrice(result.data.totalAgorot, lang)}
           </p>
+          {result.data.changed && (
+            <p className="max-w-xs rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-soft-ink">
+              {t.savedEarlier}
+            </p>
+          )}
           {result.data.whatsappUrl ? (
             <>
               <p className="max-w-xs text-sm">{t.successBody}</p>
@@ -105,6 +127,7 @@ export function OrderSheet({ lang, menuId, pickupSlots, lines, t, onClose, onPla
         className="no-scrollbar mt-4 flex flex-1 flex-col gap-4 overflow-y-auto pb-4"
       >
         <input type="hidden" name="lang" value={lang} />
+        <input type="hidden" name="requestId" value={requestId} />
         <input type="hidden" name="menuId" value={menuId} />
         {lines.map((l) => (
           <span key={l.dishId} hidden>

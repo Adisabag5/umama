@@ -6,6 +6,7 @@ import { orderMessage, whatsappLink, type SavedOrder } from "./whatsapp";
 const order: SavedOrder = {
   number: 12,
   total_agorot: 16500,
+  changed: false,
   items: [
     { name_he: "עוף בתנור", name_en: "Roast chicken", quantity: 2, unit_price_agorot: 6000 },
     { name_he: "אורז", name_en: "Rice", quantity: 1, unit_price_agorot: 4500 },

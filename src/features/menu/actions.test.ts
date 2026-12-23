@@ -4,12 +4,21 @@ import { fakeDb } from "@/testing/fake-db";
 import { placeOrder } from "./actions";
 
 vi.mock("@/server/supabase/admin", () => import("@/testing/fake-db").then((m) => m.adminModule()));
+const forwardedFor = vi.hoisted(() => ({ value: null as string | null }));
+vi.mock("next/headers", () => ({
+  headers: () =>
+    Promise.resolve(
+      new Headers(forwardedFor.value ? { "x-forwarded-for": forwardedFor.value } : {}),
+    ),
+}));
 vi.mock("next/cache", () => import("@/testing/next-mocks").then((m) => m.nextCache()));
 
 const MENU = "8f9c2a3e-1b2c-4d5e-8f90-123456789abc";
+const REQUEST = "5d6e7f80-1a2b-4c3d-8e4f-5a6b7c8d9e0f";
 const DISH = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const order = {
   lang: "en",
+  requestId: REQUEST,
   menuId: MENU,
   name: "Dana",
   phone: "050-123-4567",
@@ -21,6 +30,7 @@ const order = {
 const saved = {
   number: 7,
   total_agorot: 9000,
+  changed: false,
   items: [{ name_he: "עוף", name_en: "Chicken", quantity: 2, unit_price_agorot: 4500 }],
 };
 
@@ -39,6 +49,7 @@ function orderForm(o: Record<string, unknown>): FormData {
 }
 
 beforeEach(() => {
+  forwardedFor.value = null;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -78,6 +89,8 @@ describe("placeOrder", () => {
           p_pickup_slot: "12:00–13:00",
           p_notes: "",
           p_items: [{ dish_id: DISH, quantity: 2 }],
+          p_request_id: REQUEST,
+          p_visitor: null,
         },
       },
     ]);
@@ -87,6 +100,27 @@ describe("placeOrder", () => {
     const text = decodeURIComponent(url.split("text=")[1] ?? "");
     expect(text).toContain("New order #7");
     expect(revalidateTag).toHaveBeenCalledWith("menu", "max");
+  });
+
+  it("tells the database which connection is ordering, never its address", async () => {
+    const visitor = async (address: string) => {
+      forwardedFor.value = address;
+      const db = fakeDb({ rpc: { place_order: { data: saved } } });
+      await placeOrder(null, orderForm(order));
+      return (db.rpcCalls[0]?.args as { p_visitor: string }).p_visitor;
+    };
+    const first = await visitor("203.0.113.7");
+    expect(first).toMatch(/^[0-9a-f]{64}$/);
+    expect(await visitor("203.0.113.7, 10.0.0.1")).toBe(first);
+    expect(await visitor("203.0.113.8")).not.toBe(first);
+  });
+
+  it("says when an earlier try was saved without the latest changes", async () => {
+    fakeDb({ rpc: { place_order: { data: { ...saved, changed: true } } } });
+    expect(await placeOrder(null, orderForm(order))).toMatchObject({
+      ok: true,
+      data: { number: 7, changed: true },
+    });
   });
 
   it("writes the WhatsApp message in Hebrew for a Hebrew order, from the dictionary (U-17)", async () => {

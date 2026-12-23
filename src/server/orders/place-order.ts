@@ -6,8 +6,9 @@ import { env } from "@/server/env";
 import { logFailure } from "@/server/log";
 import { adminSupabase } from "@/server/supabase/admin";
 import type { RpcResult } from "@/server/supabase/server";
+import { visitorId } from "./visitor";
 
-// Error codes raised by place_order() in supabase/migrations/0002.
+// Error codes raised by place_order() in supabase/migrations/0005.
 const DB_ERRORS: Record<string, PlaceOrderError> = {
   menu_closed: "menu_closed",
   bad_pickup_slot: "bad_pickup_slot",
@@ -20,13 +21,14 @@ const DB_ERRORS: Record<string, PlaceOrderError> = {
 
 // Saves a checked order through place_order(), which locks the menu,
 // re-prices every dish from the database and checks the limits, all in one
-// transaction. Returns the order number, the total and the WhatsApp link.
+// transaction. A retry of an order already saved (same requestId) gets that
+// order back. Returns the order number, the total and the WhatsApp link.
 // `texts`: the WhatsApp message's words in the client's language.
 export async function placeOrder(
   input: PlaceOrderData,
   texts: WhatsAppTexts,
 ): Promise<ActionResult<PlacedOrder, PlaceOrderError>> {
-  const { lang, menuId, name, phone, pickupSlot, notes, items } = input;
+  const { lang, requestId, menuId, name, phone, pickupSlot, notes, items } = input;
 
   let data: unknown;
   let error: { message: string; code?: string } | null;
@@ -38,6 +40,8 @@ export async function placeOrder(
       p_pickup_slot: pickupSlot,
       p_notes: notes,
       p_items: items.map((i) => ({ dish_id: i.dishId, quantity: i.quantity })),
+      p_request_id: requestId,
+      p_visitor: await visitorId(),
     })) as RpcResult);
   } catch (e) {
     // e.g. Supabase can't be reached: the client sees a gentle error, Adi a
@@ -60,6 +64,7 @@ export async function placeOrder(
   return ok({
     number: order.number,
     totalAgorot: order.total_agorot,
+    changed: order.changed,
     whatsappUrl: whatsappLink(env.NEXT_PUBLIC_WHATSAPP_NUMBER, orderMessage(lang, texts, order)),
   });
 }

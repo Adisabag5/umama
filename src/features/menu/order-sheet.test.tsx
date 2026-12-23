@@ -21,6 +21,7 @@ function renderSheet(pickupSlots = ["12:00–13:00", "13:00–14:00"]) {
   render(
     <OrderSheet
       lang="en"
+      requestId="request-id"
       menuId="menu-id"
       pickupSlots={pickupSlots}
       lines={lines}
@@ -79,7 +80,12 @@ describe("OrderSheet", () => {
     const user = userEvent.setup();
     placeOrderMock.mockResolvedValue({
       ok: true,
-      data: { number: 7, totalAgorot: 10500, whatsappUrl: "https://wa.me/972500000000?text=hi" },
+      data: {
+        number: 7,
+        totalAgorot: 10500,
+        changed: false,
+        whatsappUrl: "https://wa.me/972500000000?text=hi",
+      },
     });
     const { onPlaced } = renderSheet();
     await fillIn(user);
@@ -90,6 +96,7 @@ describe("OrderSheet", () => {
     // The form action gets the form; no field carries a price.
     expect(sentFields()).toEqual([
       ["lang", "en"],
+      ["requestId", "request-id"],
       ["menuId", "menu-id"],
       ["dish", "chicken-id"],
       ["quantity", "2"],
@@ -114,7 +121,7 @@ describe("OrderSheet", () => {
     const user = userEvent.setup();
     placeOrderMock.mockResolvedValue({
       ok: true,
-      data: { number: 1, totalAgorot: 0, whatsappUrl: null },
+      data: { number: 1, totalAgorot: 0, changed: false, whatsappUrl: null },
     });
     renderSheet(["12:00–13:00"]);
     await fillIn(user);
@@ -158,7 +165,10 @@ describe("OrderSheet", () => {
       await user.click(back);
       expect(onClose).not.toHaveBeenCalled();
 
-      await answer({ ok: true, data: { number: 3, totalAgorot: 10500, whatsappUrl: null } });
+      await answer({
+        ok: true,
+        data: { number: 3, totalAgorot: 10500, changed: false, whatsappUrl: null },
+      });
       expect(await screen.findByText(en.order.successTitle)).toBeInTheDocument();
     });
 
@@ -179,7 +189,7 @@ describe("OrderSheet", () => {
 
       placeOrderMock.mockResolvedValueOnce({
         ok: true,
-        data: { number: 4, totalAgorot: 10500, whatsappUrl: null },
+        data: { number: 4, totalAgorot: 10500, changed: false, whatsappUrl: null },
       });
       await user.click(screen.getByRole("button", { name: /Send order/ }));
       expect(await screen.findByText(en.order.successTitle)).toBeInTheDocument();
@@ -191,10 +201,45 @@ describe("OrderSheet", () => {
     });
   });
 
+  it("keeps the order when the connection drops, and sends the same one again", async () => {
+    const user = userEvent.setup();
+    placeOrderMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const { onPlaced } = renderSheet(["12:00–13:00"]);
+    await fillIn(user);
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.order.errors.connection_failed);
+    expect(screen.getByLabelText("Name")).toHaveValue("Dana");
+    expect(onPlaced).not.toHaveBeenCalled();
+
+    const first = sentFields();
+    placeOrderMock.mockResolvedValueOnce({
+      ok: true,
+      data: { number: 5, totalAgorot: 10500, changed: false, whatsappUrl: null },
+    });
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+    expect(await screen.findByText(en.order.successTitle)).toBeInTheDocument();
+    expect(sentFields()).toEqual(first);
+    expect(screen.queryByText(en.order.savedEarlier)).not.toBeInTheDocument();
+  });
+
+  it("says when the saved order is an earlier try without the latest changes", async () => {
+    const user = userEvent.setup();
+    placeOrderMock.mockResolvedValue({
+      ok: true,
+      data: { number: 5, totalAgorot: 4500, changed: true, whatsappUrl: null },
+    });
+    renderSheet(["12:00–13:00"]);
+    await fillIn(user);
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+    expect(await screen.findByText(en.order.savedEarlier)).toBeInTheDocument();
+    expect(screen.getByText(/Order #5/)).toHaveTextContent("Order #5 · ₪45");
+  });
+
   it("shows prices the Hebrew way on a Hebrew page (U-17)", () => {
     render(
       <OrderSheet
         lang="he"
+        requestId="request-id"
         menuId="menu-id"
         pickupSlots={["12:00–13:00"]}
         lines={lines}

@@ -10,6 +10,7 @@ import { defineConfig, devices } from "@playwright/test";
 // stack.sh up prints them); the server below gets exactly those, so nothing
 // falls back to .env.local (production).
 execFileSync(process.execPath, ["e2e/check-test-database.mjs"], { stdio: "inherit" });
+execFileSync(process.execPath, ["e2e/seed-test-menu.mjs"], { stdio: "inherit" });
 
 const PORT = 3100;
 const baseURL = `http://localhost:${PORT}`;

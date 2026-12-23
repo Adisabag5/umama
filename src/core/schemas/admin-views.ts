@@ -93,11 +93,12 @@ export const ordersPageSchema = z.object({
     z.object({
       id: z.string(),
       number: z.number(),
+      client_name: z.string(),
       pickup_slot: z.string(),
       client_notes: z.string(),
       status: z.enum(ORDER_STATUSES),
       total_agorot: z.number(),
-      clients: z.object({ name: z.string(), phone: z.string(), notes: z.string() }),
+      clients: z.object({ phone: z.string(), notes: z.string() }),
       order_items: z.array(
         z.object({ dish_id: z.string(), dish_name_he: z.string(), quantity: z.number() }),
       ),

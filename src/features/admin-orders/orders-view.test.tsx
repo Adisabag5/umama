@@ -25,7 +25,8 @@ const page = (...statuses: OrderStatus[]): AdminOrdersPage => ({
     client_notes: "",
     status,
     total_agorot: 4500,
-    clients: { name: `Client ${i + 1}`, phone: "+972500000001", notes: "" },
+    client_name: `Client ${i + 1}`,
+    clients: { phone: "+972500000001", notes: "" },
     order_items: [],
   })),
 });
