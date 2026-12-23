@@ -1,5 +1,5 @@
 import type { Locale } from "@/core/locale";
-import type { OrderToPlace } from "./use-order-form";
+import type { OrderToPlace } from "@/features/menu/types";
 
 // What is sent with the form but not typed: the order's ids and its dishes.
 // Each dish is a pair, `dish` and `quantity` (see placeOrderFields).

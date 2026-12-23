@@ -1,16 +1,9 @@
 import { useActionState } from "react";
 import { useFormDraft } from "@/components/ui/form/use-form-draft";
-import type { Cart, CartLine } from "@/core/cart";
+import type { Cart } from "@/core/cart";
 import { orderNotReady, submittedCart, type PlacedOrder } from "@/core/schemas/place-order";
 import { placeOrder, type PlaceOrderResult } from "@/features/menu/actions";
-
-export type OrderToPlace = {
-  requestId: string; // the same for every retry of this order
-  menuId: string;
-  pickupSlots: string[];
-  lines: CartLine[];
-  total: number; // agorot, for display: the server prices the order
-};
+import type { OrderToPlace } from "@/features/menu/types";
 
 // The order form's values and sending. A <form action> with useActionState
 // (U-12): while it sends, it can't be sent again or closed, so the answer

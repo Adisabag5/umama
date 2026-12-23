@@ -8,11 +8,12 @@ import type { Cart } from "@/core/cart";
 import { formatPrice } from "@/core/format";
 import type { Locale } from "@/core/locale";
 import { MAX_NAME, MAX_NOTES, MIN_NAME, type PlacedOrder } from "@/core/schemas/place-order";
-import { OrderSummary } from "@/features/menu/components/order-sheet/order-summary";
-import { SheetHeader } from "@/features/menu/components/order-sheet/sheet-header";
+import { SheetHeader } from "@/features/menu/components/sheet-header";
+import type { OrderToPlace } from "@/features/menu/types";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { OrderHiddenFields } from "./order-hidden-fields";
-import { useOrderForm, type OrderToPlace } from "./use-order-form";
+import { OrderSummary } from "./order-summary";
+import { useOrderForm } from "./use-order-form";
 
 type Props = {
   order: OrderToPlace;
