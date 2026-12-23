@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+import { onlineManager } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fetchOrdersPage } from "@/browser/admin-api";
 import { adminKeys, AdminReadFailed, ORDERS_STALE_MS } from "@/core/admin-queries";
 import type { AdminOrdersPage } from "@/core/admin-views";
@@ -34,6 +35,7 @@ const page = (...statuses: OrderStatus[]): AdminOrdersPage => ({
 beforeEach(() => {
   fetchMock.mockReset();
 });
+afterEach(() => onlineManager.setOnline(true));
 
 it("loads, and a failed load is an error with a retry, never an empty list (U-02)", async () => {
   fetchMock.mockRejectedValueOnce(new AdminReadFailed("read_failed"));
@@ -110,4 +112,58 @@ it("no menus kept and the refresh failed: says it may be old, not only 'no menus
   rerender(<OrdersView />);
   expect(await screen.findByRole("alert")).toHaveTextContent("אולי לא מעודכן");
   expect(screen.getByRole("link", { name: "ליצירת תפריט ראשון" })).toBeInTheDocument();
+});
+
+// The database has the new status, so the page never goes back to the old one,
+// nor counts the order's money and dishes as before.
+it.each([
+  ["the refresh failed", () => fetchMock.mockRejectedValue(new AdminReadFailed("read_failed"))],
+  ["the connection dropped", () => onlineManager.setOnline(false)],
+])("a saved status stays, also in the totals and what to cook, when %s", async (_name, breakIt) => {
+  const [order] = page("new").orders;
+  const orders = [
+    { ...order!, order_items: [{ dish_id: "d", dish_name_he: "אורז", quantity: 3 }] },
+  ];
+  fetchMock.mockResolvedValueOnce({ ...page(), orders });
+  vi.mocked(setOrderStatus).mockImplementation(() => {
+    breakIt();
+    return Promise.resolve({ ok: true, data: null });
+  });
+  const { client } = renderWithQueries(<OrdersView />);
+  // The same order, kept under the picked Friday's address too.
+  client.setQueryData(adminKeys.orders("m1"), { ...page(), orders });
+  const select = await screen.findByRole("combobox", { name: "סטטוס" });
+  expect(screen.getByText("מה לבשל")).toBeInTheDocument();
+  await userEvent.setup().selectOptions(select, "cancelled");
+  await vi.waitFor(() => expect(select).toBeEnabled());
+  expect(select).toHaveValue("cancelled");
+  expect(screen.queryByText("מה לבשל")).not.toBeInTheDocument();
+  expect(client.getQueryData<AdminOrdersPage>(adminKeys.orders("m1"))?.orders[0]?.status).toBe(
+    "cancelled",
+  );
+});
+
+it("a refused status goes back to the saved one", async () => {
+  fetchMock.mockResolvedValue(page("cancelled"));
+  vi.mocked(setOrderStatus).mockResolvedValue({ ok: false, error: { code: "sold_out" } });
+  renderWithQueries(<OrdersView />);
+  const select = await screen.findByRole("combobox", { name: "סטטוס" });
+  await userEvent.setup().selectOptions(select, "new");
+  await vi.waitFor(() => expect(select).toHaveAttribute("aria-invalid", "true"));
+  expect(select).toHaveValue("cancelled");
+});
+
+it("a saved status doesn't wait for the refresh, which then brings the rest", async () => {
+  let arrive!: (page: AdminOrdersPage) => void;
+  fetchMock
+    .mockResolvedValueOnce(page("new"))
+    .mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+  vi.mocked(setOrderStatus).mockResolvedValue({ ok: true, data: null });
+  renderWithQueries(<OrdersView />);
+  const select = await screen.findByRole("combobox", { name: "סטטוס" });
+  await userEvent.setup().selectOptions(select, "paid");
+  await vi.waitFor(() => expect(select).toBeEnabled());
+  expect(select).toHaveValue("paid");
+  arrive(page("paid", "new"));
+  expect(await screen.findByText(/Client 2/)).toBeInTheDocument();
 });

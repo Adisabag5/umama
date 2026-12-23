@@ -13,12 +13,16 @@ import { adminKeys, AdminReadFailed } from "@/core/admin-queries";
 // "saved, but not reloaded" (LoadError) until it loads: old values on screen
 // would be saved over the new ones. A failed result keeps its form, which shows
 // what was typed (useFormErrors).
+//
+// showSaved: puts what was saved into the kept data, for a page that shows it
+// directly. It then stays right even if the refresh fails.
 export function useAdminSave() {
   const client = useQueryClient();
   return useCallback(
     async <T extends { ok: boolean } | null>(
       save: () => Promise<T>,
       changed: (result: T) => boolean,
+      showSaved?: (client: QueryClient) => void,
     ): Promise<T> => {
       const dropForms = () =>
         client.removeQueries({ queryKey: adminKeys.editors, type: "inactive" });
@@ -34,6 +38,13 @@ export function useAdminSave() {
       }
       if (changed(result)) {
         dropForms();
+        if (showSaved) {
+          showSaved(client);
+          // Not waited for: the page is already right, and waiting would hold
+          // up opening another page.
+          void client.invalidateQueries({ queryKey: adminKeys.all });
+          return result;
+        }
         // Waited for, so the form never falls back to its old values.
         await client.invalidateQueries({ queryKey: adminKeys.all });
         if (result?.ok) await closeOldForms(client);

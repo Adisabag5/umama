@@ -188,14 +188,16 @@ After launch: client history, inventory, expenses and weekly profit.
   refresh through `useAdminSave()`.
 - **Admin data in the browser** (CA-11, 2026-12-22): keys, addresses and allowed staleness
   are in `core/admin-queries.ts`. On the first load the panel layout checks the sign-in and
-  fills the cache with the three sections. After that a page shows its kept copy at once,
+  fills the cache with the three sections (`server/admin/first-load.ts`; the proxy hands it
+  the Friday in `/admin?menu=`, since a layout can't read the address). After that a page shows its kept copy at once,
   and asks the server only if that copy is over a minute old (dishes: five minutes), also
   when you come back to the tab. If
   that fails, the page says it may be out of date. Edit forms are never refreshed while
   open and are kept 30 seconds after leaving, so a form doesn't start from old values.
   Wrap every admin save in `useAdminSave()`: it refreshes what is kept, and if an edit form
   can't be read back after a save it shows "saved, but not reloaded" with a retry instead of
-  the form, which would hold the old values. `/api` is outside
+  the form, which would hold the old values. A saved order status is written into the kept orders
+  first (`keepOrderStatus`), so the totals stay right even if the refresh fails. `/api` is outside
   the proxy, so `respondToAdmin()` is each endpoint's own gate. The cache is in memory
   only (never in storage: it holds clients' phones); signing out, or a read answered with
   "signed out", loads the sign-in page from scratch, which drops it.

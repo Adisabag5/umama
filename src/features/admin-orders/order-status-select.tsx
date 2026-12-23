@@ -7,6 +7,7 @@ import type { OrderStatus } from "@/core/db-types";
 import type { OrderStatusError } from "@/core/schemas/admin-order";
 import { orderStatusErrorText, orderStatusLabel } from "@/i18n/admin-he";
 import { setOrderStatus } from "./actions";
+import { keepOrderStatus } from "./keep-order-status";
 
 export function OrderStatusSelect({ orderId, status }: { orderId: string; status: OrderStatus }) {
   // The picked status while it saves; then whatever the refreshed order says,
@@ -24,6 +25,7 @@ export function OrderStatusSelect({ orderId, status }: { orderId: string; status
       const r = await runSave(
         () => setOrderStatus(orderId, next),
         (result) => result.ok,
+        (client) => keepOrderStatus(client, orderId, next),
       );
       if (!r.ok) setError(r.error.code);
     });

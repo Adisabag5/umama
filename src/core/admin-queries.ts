@@ -4,6 +4,8 @@
 
 export const adminKeys = {
   all: ["admin"],
+  // Every Friday's orders kept so far.
+  allOrders: ["admin", "orders"],
   // menuId null: the nearest Friday, chosen by the server.
   orders: (menuId: string | null) => ["admin", "orders", menuId],
   menus: ["admin", "menus"],

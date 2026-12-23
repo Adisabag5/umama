@@ -1,13 +1,12 @@
-import { dehydrate, HydrationBoundary, noop, QueryClient } from "@tanstack/react-query";
+import { HydrationBoundary } from "@tanstack/react-query";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { AdminQueryProvider } from "@/components/admin-query-provider";
 import { LoadingView } from "@/components/loading-view";
-import { adminKeys } from "@/core/admin-queries";
 import { SignOutButton } from "@/features/admin-auth/sign-out-button";
-import { listDishes } from "@/server/admin/dishes";
-import { getMenusPage } from "@/server/admin/menus";
-import { getOrdersPage } from "@/server/admin/orders";
+import { readFirstLoad } from "@/server/admin/first-load";
+import { PICKED_MENU_HEADER } from "@/server/admin/picked-menu";
 import { requireAdmin } from "@/server/admin/session";
 
 const nav = [
@@ -50,17 +49,11 @@ export default function PanelLayout({ children }: LayoutProps<"/admin">) {
 
 // The first load: checks the sign-in and reads the three sections on the
 // server, so the page arrives with its data and the other two are ready
-// before they are opened. Moving between pages doesn't run this again. A read
-// that fails here is left out, and the browser asks for it itself.
+// before they are opened. Moving between pages doesn't run this again.
 async function FirstLoad({ children }: { children: ReactNode }) {
   const supabase = await requireAdmin();
-  const client = new QueryClient();
-  await Promise.all([
-    client
-      .query({ queryKey: adminKeys.orders(null), queryFn: () => getOrdersPage(supabase, null) })
-      .catch(noop),
-    client.query({ queryKey: adminKeys.menus, queryFn: () => getMenusPage(supabase) }).catch(noop),
-    client.query({ queryKey: adminKeys.dishes, queryFn: () => listDishes(supabase) }).catch(noop),
-  ]);
-  return <HydrationBoundary state={dehydrate(client)}>{children}</HydrationBoundary>;
+  const picked = (await headers()).get(PICKED_MENU_HEADER);
+  return (
+    <HydrationBoundary state={await readFirstLoad(supabase, picked)}>{children}</HydrationBoundary>
+  );
 }
