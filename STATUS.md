@@ -12,7 +12,8 @@
 
 Order safety (merged 2026-12-23): a retried order is saved once, orders are
 limited per internet connection, an order never renames a client, and next week's menu
-shows once this week's closes. Needs migration 0005. The ops agent's MCP server is parked
+shows once this week's closes. Migrations 0004 and 0005 are applied
+(checked by Adi 2026-12-23). The ops agent's MCP server is parked
 in `~/DEV/umama-parked/mcp-server-2026-12-21/` (its README says how to bring it back).
 
 Admin speed (branch `perf/admin-query-cache`, not merged, 2026-12-22): the admin reads
@@ -27,8 +28,6 @@ order safety is merged.
 
 ## Needs Adi
 
-- **Check that migrations 0004 and 0005 were run** in Supabase → SQL Editor, in that order
-  (`0005_safer_orders.sql` is merged: ordering and the admin's orders page fail without it).
 - Where to host: Vercel Pro or an own small server (Vercel's free plan is non-commercial).
 - Review the admin speed PR, then check it on the live site.
 - A bot check on the order form (e.g. Vercel BotID): the limits slow a script down, they
