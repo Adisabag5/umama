@@ -92,6 +92,8 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   `admin-orders`, `admin-menus`, `admin-dishes`. Each `actions.ts` holds the Server Actions.
   `menu` has the folder shape of Adi's code guide (tried here first, 2026-12-24):
   `menu-page.tsx` arranges; `components/`, `forms/` (a form beside its hook) and `hooks/`.
+  Lint (`eslint.features.mjs`) and `src/testing/feature-folders.test.ts` enforce it; the
+  features still to convert are in `src/testing/features-not-converted.json`.
   The admin's screens (`orders-view`, `menu-list`, `dish-list`, `*-editor-view`) read with
   `useQuery`; the pages in `app/admin/` only place them.
 - `src/app/api/admin/` — the admin's reads for the browser (GET only), each through
