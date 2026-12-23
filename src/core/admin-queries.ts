@@ -36,7 +36,8 @@ export const DISHES_STALE_MS = 5 * 60_000;
 // newer ones.
 export const EDITOR_KEPT_MS = 30_000;
 
-export type AdminReadError = "signed_out" | "not_admin" | "read_failed";
+// saved_not_reloaded: a save worked, but reading back what it saved didn't.
+export type AdminReadError = "signed_out" | "not_admin" | "read_failed" | "saved_not_reloaded";
 
 // A read that didn't work, by its code. "Not found" is not an error: it is null.
 export class AdminReadFailed extends Error {

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { AdminReadFailed } from "@/core/admin-queries";
 
 const isAccessError = (error: unknown): error is AdminReadFailed =>
-  error instanceof AdminReadFailed && error.code !== "read_failed";
+  error instanceof AdminReadFailed && (error.code === "signed_out" || error.code === "not_admin");
 
 // A full page load, on purpose: it drops everything kept in memory.
 const loadPage = (url: string) => window.location.assign(url);

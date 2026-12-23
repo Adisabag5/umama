@@ -23,7 +23,8 @@ export function MenuEditorView({ id, copyFailed }: { id: string; copyFailed: boo
     gcTime: EDITOR_KEPT_MS,
   });
   if (query.isPending) return <LoadingView />;
-  if (query.data === undefined) return <LoadError retry={() => void query.refetch()} />;
+  if (query.data === undefined)
+    return <LoadError error={query.error} retry={() => void query.refetch()} />;
   if (query.data === null) notFound();
   const { menu, items, dishes, orderCount: orders } = query.data;
   const rows = editorDishes(dishes, items, (c) => categoryLabel[c]);

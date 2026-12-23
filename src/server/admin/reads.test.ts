@@ -118,6 +118,13 @@ describe("admin lists", () => {
 });
 
 describe("columns (U-14)", () => {
+  it("the orders list never reads Adi's private notes about a client", async () => {
+    const fake = db({ orders: { select: { data: [] } } });
+    await listOrders(await requireAdmin(), MENU);
+    const columns = String(fake.columnsRead.find((r) => r.table === "orders")?.columns);
+    expect(/clients\(([^)]*)\)/.exec(columns)?.[1]).toBe("phone");
+  });
+
   it('every admin read names its columns — no select("*")', async () => {
     const fake = db({ ...editorOk, orders: { select: { data: [], count: 0 } } });
     await Promise.all([

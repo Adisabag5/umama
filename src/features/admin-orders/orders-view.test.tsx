@@ -26,7 +26,7 @@ const page = (...statuses: OrderStatus[]): AdminOrdersPage => ({
     status,
     total_agorot: 4500,
     client_name: `Client ${i + 1}`,
-    clients: { phone: "+972500000001", notes: "" },
+    clients: { phone: "+972500000001" },
     order_items: [],
   })),
 });
@@ -97,4 +97,17 @@ it("shows a status changed on another device after a refresh", async () => {
   const select = await screen.findByRole("combobox", { name: "סטטוס" });
   await client.invalidateQueries({ queryKey: adminKeys.all });
   await vi.waitFor(() => expect(select).toHaveValue("picked_up"));
+});
+
+it("no menus kept and the refresh failed: says it may be old, not only 'no menus yet'", async () => {
+  fetchMock.mockRejectedValue(new AdminReadFailed("read_failed"));
+  const { client, rerender } = renderWithQueries(<p>another page</p>);
+  client.setQueryData(
+    adminKeys.orders(null),
+    { menus: [], menuId: null, orders: [] },
+    { updatedAt: Date.now() - ORDERS_STALE_MS },
+  );
+  rerender(<OrdersView />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("אולי לא מעודכן");
+  expect(screen.getByRole("link", { name: "ליצירת תפריט ראשון" })).toBeInTheDocument();
 });

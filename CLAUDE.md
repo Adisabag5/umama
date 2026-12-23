@@ -193,7 +193,9 @@ After launch: client history, inventory, expenses and weekly profit.
   when you come back to the tab. If
   that fails, the page says it may be out of date. Edit forms are never refreshed while
   open and are kept 30 seconds after leaving, so a form doesn't start from old values.
-  Wrap every admin save in `useAdminSave()`: it refreshes what is kept. `/api` is outside
+  Wrap every admin save in `useAdminSave()`: it refreshes what is kept, and if an edit form
+  can't be read back after a save it shows "saved, but not reloaded" with a retry instead of
+  the form, which would hold the old values. `/api` is outside
   the proxy, so `respondToAdmin()` is each endpoint's own gate. The cache is in memory
   only (never in storage: it holds clients' phones); signing out, or a read answered with
   "signed out", loads the sign-in page from scratch, which drops it.

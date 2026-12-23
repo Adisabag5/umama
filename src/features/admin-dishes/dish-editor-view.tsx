@@ -24,7 +24,8 @@ export function DishEditorView({ id, justCreated }: { id: string; justCreated: b
   });
   if (!isNew) {
     if (query.isPending) return <LoadingView />;
-    if (query.data === undefined) return <LoadError retry={() => void query.refetch()} />;
+    if (query.data === undefined)
+      return <LoadError error={query.error} retry={() => void query.refetch()} />;
     if (query.data === null) notFound();
   }
   const dish = query.data ?? null;

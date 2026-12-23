@@ -26,7 +26,7 @@ export type AdminOrder = Pick<
   OrderRow,
   "id" | "number" | "client_name" | "pickup_slot" | "client_notes" | "status" | "total_agorot"
 > & {
-  clients: Pick<ClientRow, "phone" | "notes">;
+  clients: Pick<ClientRow, "phone">; // never clients.notes: Adi's private notes
   order_items: Pick<OrderItemRow, "dish_id" | "dish_name_he" | "quantity">[];
 };
 

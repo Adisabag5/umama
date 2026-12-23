@@ -21,7 +21,7 @@ export function DishList() {
     staleTime: DISHES_STALE_MS,
   });
   if (query.isPending) return <LoadingView />;
-  if (!query.data) return <LoadError retry={() => void query.refetch()} />;
+  if (!query.data) return <LoadError error={query.error} retry={() => void query.refetch()} />;
   const dishes = query.data;
 
   return (

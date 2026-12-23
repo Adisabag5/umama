@@ -29,7 +29,7 @@ export async function listOrders(supabase: AdminSupabase, menuId: string): Promi
       .from("orders")
       .select(
         "id, number, client_name, pickup_slot, client_notes, status, total_agorot, " +
-          "clients(phone, notes), order_items(dish_id, dish_name_he, quantity)",
+          "clients(phone), order_items(dish_id, dish_name_he, quantity)",
       )
       .eq("menu_id", menuId)
       .order("number", { ascending: true })

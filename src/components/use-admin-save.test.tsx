@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { expect, it } from "vitest";
@@ -18,24 +18,24 @@ function setup() {
     listIsOld: client.getQueryState(adminKeys.dishes)?.isInvalidated,
     formKept: client.getQueryData(adminKeys.menuEditor("m1")) !== undefined,
   });
-  return { save: result.current, state };
+  return { client, save: result.current, state };
 }
 
 it("after a save: lists are old, and forms kept from other pages are dropped", async () => {
   const { save, state } = setup();
   expect(
     await save(
-      () => Promise.resolve("saved"),
+      () => Promise.resolve({ ok: true }),
       () => true,
     ),
-  ).toBe("saved");
+  ).toEqual({ ok: true });
   expect(state()).toEqual({ listIsOld: true, formKept: false });
 });
 
 it("when nothing was saved, everything stays", async () => {
   const { save, state } = setup();
   await save(
-    () => Promise.resolve("invalid"),
+    () => Promise.resolve({ ok: false }),
     () => false,
   );
   expect(state()).toEqual({ listIsOld: false, formKept: true });
@@ -51,4 +51,24 @@ it("a save that opens another page (redirect) still counts, and still redirects"
     ),
   ).rejects.toBe(redirect);
   expect(state()).toEqual({ listIsOld: true, formKept: false });
+});
+
+it("a form left while it reloads after a save is dropped, never kept with old values", async () => {
+  const { client, save } = setup();
+  const queryKey = adminKeys.menuEditor("m1");
+  const leave = new QueryObserver(client, {
+    queryKey,
+    staleTime: Infinity,
+    // Never answers; leaving the page cancels it (it uses the signal).
+    queryFn: ({ signal }) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new Error("aborted")));
+        setTimeout(() => leave(), 0);
+      }),
+  }).subscribe(() => {});
+  await save(
+    () => Promise.resolve({ ok: true }),
+    () => true,
+  );
+  expect(client.getQueryData(queryKey)).toBeUndefined();
 });

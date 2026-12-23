@@ -26,18 +26,22 @@ export function OrdersView() {
     staleTime: ORDERS_STALE_MS,
   });
   if (query.isPending) return <LoadingView />;
-  if (!query.data) return <LoadError retry={() => void query.refetch()} />;
+  if (!query.data) return <LoadError error={query.error} retry={() => void query.refetch()} />;
   const { menus, menuId, orders } = query.data;
   const menu = menus.find((m) => m.id === menuId);
+  const notRefreshed = <NotRefreshedNote show={query.isRefetchError} />;
 
   if (!menu) {
     return (
-      <EmptyNote>
-        עוד אין תפריטים.{" "}
-        <Link href="/admin/menus" className="underline">
-          ליצירת תפריט ראשון
-        </Link>
-      </EmptyNote>
+      <main className="flex flex-col gap-5 pt-5">
+        {notRefreshed}
+        <EmptyNote>
+          עוד אין תפריטים.{" "}
+          <Link href="/admin/menus" className="underline">
+            ליצירת תפריט ראשון
+          </Link>
+        </EmptyNote>
+      </main>
     );
   }
 
@@ -45,7 +49,7 @@ export function OrdersView() {
 
   return (
     <main className="flex flex-col gap-5 pt-5">
-      <NotRefreshedNote show={query.isRefetchError} />
+      {notRefreshed}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-medium">הזמנות לשישי {formatFriday(menu.friday_date, "he")}</h1>
         <nav className="no-scrollbar flex gap-1 overflow-x-auto text-sm">
