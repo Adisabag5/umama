@@ -44,8 +44,9 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   (2026-12-21).
 - **CA-6:** no backup has been restored and checked yet. Do it before launch (2026-12-21).
 - **CA-3:** no shared-store rate limits. Sign-in relies on Supabase Auth's own limits;
-  orders are limited by `place_order()` to 3 per phone per hour (not per visitor)
-  (2026-12-21).
+  orders are limited in the database by `place_order()`: per hour, 3 per phone and
+  8 orders / 80 portions per internet connection (0005). There is no bot check, so a
+  script using many connections can still place fake orders (2026-12-22).
 - **DA-10:** saving a menu (menu row, then its dishes), deleting a dish (off menus, then
   the dish) and copying last week's dishes are separate writes, not one transaction.
   Fixing it needs database functions (a new migration; ask Adi). Until then each step is
@@ -102,21 +103,19 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
 3. Data model — `supabase/migrations/0001_init.sql`: dishes (in groups: mains / sides /
    salads & extras), menus (one per Friday: deadline, pickup slots, draft/open/closed),
    menu items (week price, portion limit), clients (unique by phone), orders + items. ✓
-4. Public menu page — `getCurrentMenu()`: the nearest open/closed menu; open /
-   orders-closed / no-menu states. ✓
+4. Public menu page — `getCurrentMenu()`: the nearest menu that takes orders, else the
+   nearest one shown as closed; open / orders-closed / no-menu states. ✓
 5. Order flow — cart → form → `placeOrder` server action → `place_order()` in the
    database (0002) saves it atomically → WhatsApp button with the order typed out.
-   Trap field + 3 orders/phone/hour. Tested end to end 2026-12-15. ✓
+   Trap field + hourly limits per phone and per connection. Tested end to end 2026-12-15. ✓
 6. Minimal admin — `/admin`, Hebrew only (no locale), email + password sign-in
    (one account, sign-ups off). Orders per Friday with statuses and a "what to cook"
    count; weekly menus (create as draft, copy last week's dishes, deadline, pickup times,
    open/close); dishes (add, edit, hide, delete if never ordered, photo upload). Adi
    checked every flow 2026-12-15. ✓
 7. Launch — domain, privacy note, WhatsApp share preview image, real-phone testing.
-   Vercel is not connected yet (env vars: all four from `.env.example`; mark
+   Vercel deploys `main` (env vars: all four from `.env.example`; mark
    `SUPABASE_SECRET_KEY` Sensitive; Production only until CA-13 above is settled).
-   CI needs the repository variables `NEXT_PUBLIC_SUPABASE_URL` and
-   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the build reads the public menu).
 
 ## Next up (pinned by Adi, 2026-12-15) ← start here
 
@@ -143,6 +142,14 @@ After launch: client history, inventory, expenses and weekly profit.
   `adminSupabase()` (secret key, server only).
 - Orders are only ever saved through `place_order()` (it locks the menu, re-prices and
   checks limits); never insert into `orders` directly from app code.
+- **Retries save one order** (0005): the form sends a `requestId`
+  (`browser/order-attempt.ts`, kept in the tab until the order is confirmed, so it
+  survives a reload). `place_order()` answers a known id with the saved order, and
+  `changed: true` if the retry asked for something else (the confirmation says so).
+- **Fake orders** (0005): `server/orders/visitor.ts` sends a keyed hash of the
+  connection's address (never the address); `order_visitors` keeps it for about a day.
+- **Client names** (0005): an order never renames an existing client. The name typed on
+  an order is `orders.client_name`, which the admin shows.
 - Restoring a cancelled order is checked by the database (0004, a trigger on
   `orders.status`): it takes the same menu lock as `place_order()` and refuses with
   `sold_out` if the order's portions were taken meanwhile.

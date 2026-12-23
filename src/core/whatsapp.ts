@@ -1,10 +1,11 @@
 import { formatPrice } from "./format";
 import type { Locale } from "./locale";
 
-// An order as place_order() (supabase/migrations/0002) returns it.
+// An order as place_order() (supabase/migrations/0005) returns it.
 export type SavedOrder = {
   number: number;
   total_agorot: number;
+  changed: boolean; // see PlacedOrder
   items: {
     name_he: string;
     name_en: string;

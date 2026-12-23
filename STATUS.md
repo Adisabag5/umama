@@ -4,40 +4,37 @@
      Read at the start of every session; update at the end of any session that changed something. -->
 
 - **State:** active
-- **Stage:** milestone 7 (launch) is next; milestones 1–6 done. The code now follows the
-  React + Next standard (branch `standard/react-next`, not merged). See "Next up" in CLAUDE.md.
-- **Last updated:** 2026-12-21
+- **Stage:** milestone 7 (launch) is next; milestones 1–6 done. The React + Next standard
+  is merged and Vercel deploys `main`. See "Next up" in CLAUDE.md.
+- **Last updated:** 2026-12-22
 
 ## Where I stopped
 
-Fixed the Codex review of PR #1 (U-01…U-17) on `standard/react-next`: no
-oversell when a cancelled order is restored (migration 0004, not applied), failed reads
-never look empty, CI and e2e use a throwaway Supabase stack (never production), photo and
-form races, field-level form errors, allowlisted logs, the order form as a form action,
-strict ids, explicit columns, locale money. 311 Vitest tests, 2 database tests, 12 e2e.
-`pnpm check` passes. Separately, the ops agent's MCP server (`src/mcp/`) is started on
-`main`, not committed.
+`fix/order-safety` (PR open, not merged): a retried order is saved once, orders are
+limited per internet connection, an order never renames a client, and next week's menu
+shows once this week's closes. Needs migration 0005. The ops agent's MCP server is parked
+in `~/DEV/umama-parked/mcp-server-2026-12-21/` (its README says how to bring it back).
 
 ## Next step
 
-Adi decides the items below, then reviews and merges `standard/react-next`. Then pick: the
-UX and design pass, or the ops agent's MCP server. It imports nothing from the app, but
-under the standard it needs its own home (e.g. a top-level `mcp/` with its own lint block
-and settings): `src/mcp/` fits no standard folder, reads `process.env` and Supabase
-directly, and can't import `server/*` (those files are `server-only`). Regenerate
-`pnpm-lock.yaml` when merging.
+Apply the migrations, merge, then place a test order on the live site. After that: the UX
+and design pass, or the ops agent's MCP server (under the standard it needs its own home,
+e.g. a top-level `mcp/` with its own lint block).
 
 ## Needs Adi
 
-- **Apply migration `0004_restore_order_limits.sql`** in Supabase → SQL Editor, before
-  merging (without it, restoring a cancelled order can oversell a limited dish).
+- **Apply migration `0005_safer_orders.sql`** in Supabase → SQL Editor before merging
+  `fix/order-safety` (ordering and the admin's orders page fail without it). Run
+  `0004_restore_order_limits.sql` first if it hasn't been run yet.
+- A bot check on the order form (e.g. Vercel BotID): the limits slow a script down, they
+  don't stop one that uses many connections.
 - A separate test Supabase project, for safe Vercel Preview deploys and admin sign-in
   e2e tests (CA-13). Until then, don't give Vercel Preview the production keys.
 - Recipes/ingredients data model for the shopping list (blocks the shopping list).
-- Connect Vercel and choose a domain (launch).
+- Choose a domain (launch).
 
 ## Links
 
 - Repo: https://github.com/Adisabag5/umama
-- Deployed: - (Vercel not connected yet)
+- Deployed: Vercel, project `umama` (from `main`)
 - Details: CLAUDE.md

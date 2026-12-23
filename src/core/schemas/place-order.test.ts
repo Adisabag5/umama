@@ -7,6 +7,7 @@ const DISH = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 
 const valid = {
   lang: "en",
+  requestId: "5d6e7f80-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
   menuId: MENU,
   name: "  Dana  ",
   phone: "050-123-4567",
@@ -61,6 +62,8 @@ describe("placeOrderSchema", () => {
     [{ phone: "02-123-4567" }, "invalid_phone"],
     [{ menuId: "not-a-uuid" }, "invalid_order"],
     [{ pickupSlot: "  " }, "invalid_order"],
+    [{ requestId: undefined }, "invalid_order"],
+    [{ requestId: "1" }, "invalid_order"],
     [{ items: [] }, "invalid_order"],
     [{ items: Array.from({ length: 31 }, () => ({ dishId: DISH, quantity: 1 })) }, "invalid_order"],
     [{ items: [{ dishId: DISH, quantity: 0 }] }, "invalid_order"],

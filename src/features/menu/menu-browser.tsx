@@ -7,6 +7,7 @@ import type { DishCategory as Category } from "@/core/db-types";
 import { formatPrice } from "@/core/format";
 import type { Locale } from "@/core/locale";
 import { DISH_CATEGORIES, MAX_PORTIONS_PER_DISH } from "@/core/menu";
+import { currentOrderAttempt, endOrderAttempt } from "@/browser/order-attempt";
 import { OrderSheet, type CartLine } from "./order-sheet";
 
 // One dish, already in the page's language.
@@ -50,7 +51,8 @@ export function MenuBrowser({
     categories[0]?.id ?? DISH_CATEGORIES[0],
   );
   const [cart, setCart] = useState<Record<string, number>>({});
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // The open order form's order id; null = the form is closed.
+  const [requestId, setRequestId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const shown = dishes.filter((d) => d.category === selected);
 
@@ -229,7 +231,7 @@ export function MenuBrowser({
           <div className="pointer-events-none absolute inset-x-0 bottom-3">
             <button
               type="button"
-              onClick={() => setSheetOpen(true)}
+              onClick={() => setRequestId(currentOrderAttempt())}
               className="pointer-events-auto flex w-full items-center justify-between rounded-2xl bg-bar px-5 py-3.5 text-bar-ink shadow-lg"
             >
               <span>
@@ -241,16 +243,20 @@ export function MenuBrowser({
         )}
       </div>
 
-      {sheetOpen && (
+      {requestId && (
         <OrderSheet
           lang={lang}
+          requestId={requestId}
           menuId={menuId}
           pickupSlots={pickupSlots}
           lines={lines}
           t={t}
-          onClose={() => setSheetOpen(false)}
+          onClose={() => setRequestId(null)}
           // Empty the cart only if it is still the cart that was ordered.
-          onPlaced={(sent) => setCart((c) => (sameCart(c, sent) ? {} : c))}
+          onPlaced={(sent) => {
+            endOrderAttempt();
+            setCart((c) => (sameCart(c, sent) ? {} : c));
+          }}
         />
       )}
     </>

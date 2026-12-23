@@ -2,10 +2,10 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { DishRow, MenuItemRow, MenuRow } from "@/core/db-types";
 import { israelToday } from "@/core/kitchen-time";
-import { DISH_CATEGORIES, type CurrentMenu } from "@/core/menu";
+import { DISH_CATEGORIES, pickCurrentMenu, takesOrders, type CurrentMenu } from "@/core/menu";
 import { logFailure } from "@/server/log";
 import { publicSupabase } from "@/server/supabase/public";
-import { rowOrNull, rowsOf } from "@/server/supabase/read";
+import { rowsOf } from "@/server/supabase/read";
 import type { RpcResult } from "@/server/supabase/server";
 
 // Only the columns the public page shows (U-14).
@@ -16,8 +16,12 @@ type ItemWithDish = Pick<MenuItemRow, "price_agorot" | "sort_order"> & {
   dishes: Omit<DishRow, "active" | "created_at">;
 };
 
-// The menu clients see: the nearest published (open or closed) menu whose
-// Friday is today or later. Null when Adi hasn't published one yet.
+// More upcoming menus than Adi ever publishes ahead.
+const MAX_UPCOMING = 10;
+
+// The menu clients see, of the published (open or closed) menus whose Friday
+// is today or later: the nearest one that takes orders, so next week's shows
+// as soon as this week's closes (pickCurrentMenu). Null when there is none.
 // Cached for everyone and refreshed about once a minute (cacheLife
 // "minutes"): the page may be up to about a minute behind, and admin saves
 // and new orders refresh it at once through the "menu" tag. Portions left
@@ -30,7 +34,7 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
   const now = new Date();
   const supabase = publicSupabase();
 
-  const menu = rowOrNull(
+  const menus = rowsOf(
     "getCurrentMenu.menu",
     await supabase
       .from("menus")
@@ -38,11 +42,12 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
       .in("status", ["open", "closed"])
       .gte("friday_date", israelToday(now))
       .order("friday_date", { ascending: true })
-      .limit(1)
-      .maybeSingle<
-        Pick<MenuRow, "id" | "friday_date" | "order_deadline" | "pickup_slots" | "status">
+      .limit(MAX_UPCOMING)
+      .returns<
+        Pick<MenuRow, "id" | "friday_date" | "order_deadline" | "pickup_slots" | "status">[]
       >(),
   );
+  const menu = pickCurrentMenu(menus, now);
   if (!menu) return null;
 
   // The dishes and the portions left both need only the menu id: read them
@@ -90,7 +95,7 @@ export async function getCurrentMenu(): Promise<CurrentMenu | null> {
     fridayDate: menu.friday_date,
     orderDeadline: menu.order_deadline,
     pickupSlots: menu.pickup_slots,
-    ordersOpen: menu.status === "open" && now < new Date(menu.order_deadline),
+    ordersOpen: takesOrders(menu, now),
     dishes,
   };
 }

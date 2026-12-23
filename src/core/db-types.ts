@@ -1,4 +1,4 @@
-// The shape of each table, as written in supabase/migrations/0001_init.sql.
+// The shape of each table, as written in supabase/migrations.
 // Keep the two in step: change a table there, change its type here.
 // Money is in agorot (₪45 = 4500).
 
@@ -52,10 +52,12 @@ export type OrderRow = {
   number: number;
   menu_id: string;
   client_id: string;
+  client_name: string; // as typed on this order; the client's own name may differ
   pickup_slot: string;
   client_notes: string;
   status: OrderStatus;
   total_agorot: number;
+  request_id: string | null; // the same for every retry of one order
   created_at: string;
 };
 
