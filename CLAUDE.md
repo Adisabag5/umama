@@ -90,6 +90,8 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   layout, Hebrew, no locale; `(panel)/` the signed-in pages).
 - `src/features/` — `menu` (menu, cart, order form, `placeOrder`), `admin-auth`,
   `admin-orders`, `admin-menus`, `admin-dishes`. Each `actions.ts` holds the Server Actions.
+  `menu` has the folder shape of Adi's code guide (tried here first, 2026-12-24):
+  `menu-page.tsx` arranges; `components/`, `forms/` (a form beside its hook) and `hooks/`.
   The admin's screens (`orders-view`, `menu-list`, `dish-list`, `*-editor-view`) read with
   `useQuery`; the pages in `app/admin/` only place them.
 - `src/app/api/admin/` — the admin's reads for the browser (GET only), each through
@@ -101,8 +103,10 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   and writes).
 - `src/browser/supabase/` — the browser client (dish photo upload). `admin-api.ts` — calls
   `/api/admin` and checks each answer's shape (`core/schemas/admin-views.ts`).
-- `src/core/` — types, Zod schemas (`schemas/`), prices, phone numbers, Israel time, the
-  WhatsApp message, the order summary.
+- `src/components/ui/form/` — the public form's elements, with `useFormDraft` (typed values
+  stay in the browser). The admin forms still use their own fields and `useFormErrors`.
+- `src/core/` — types, Zod schemas (`schemas/`), the cart's rules (`cart.ts`), prices, phone
+  numbers, Israel time, the WhatsApp message, the order summary.
 - `src/i18n/`, `src/styles/` (`tokens.css`, `globals.css`, `fonts.ts`),
   `src/testing/` (the fake Supabase for tests), `e2e/` (Playwright).
 

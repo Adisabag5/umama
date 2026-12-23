@@ -2,11 +2,12 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import type { MenuDish } from "@/core/menu";
 import en from "@/i18n/dictionaries/en.json";
 import { placeOrder } from "./actions";
-import { MenuBrowser, type MenuDish } from "./menu-browser";
+import { MenuPage } from "./menu-page";
 
-// The order form is tested on its own (order-sheet.test.tsx).
+// The order form is tested on its own (components/order-sheet/order-sheet.test.tsx).
 vi.mock("./actions", () => ({ placeOrder: vi.fn() }));
 
 // jsdom has no scrolling.
@@ -28,7 +29,7 @@ const dish = (id: string, change: Partial<MenuDish> = {}): MenuDish => ({
 });
 
 const menuOf = (dishes: MenuDish[], ordersOpen = true) => (
-  <MenuBrowser
+  <MenuPage
     lang="en"
     menuId="menu"
     pickupSlots={["12:00–13:00"]}
@@ -52,7 +53,7 @@ const renderMenu = (dishes: MenuDish[], ordersOpen = true) => render(menuOf(dish
 
 const card = (name: string) => screen.getByRole("heading", { name }).closest("li")!;
 
-describe("MenuBrowser", () => {
+describe("MenuPage", () => {
   it("shows the first group, and another group when its tab is chosen", async () => {
     const user = userEvent.setup();
     renderMenu([dish("Chicken"), dish("Rice", { category: "sides" })]);

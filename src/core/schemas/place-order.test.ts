@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { invalid } from "@/core/action-result";
-import { PLACE_ORDER_ERRORS, placeOrderSchema } from "./place-order";
+import { orderNotReady, PLACE_ORDER_ERRORS, placeOrderSchema } from "./place-order";
 
 const MENU = "8f9c2a3e-1b2c-4d5e-8f90-123456789abc";
 const DISH = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
@@ -83,5 +83,22 @@ describe("placeOrderSchema", () => {
   it("rejects input that isn't an object", () => {
     expect(codeFor(null)).toBe("invalid_order");
     expect(codeFor("order")).toBe("invalid_order");
+  });
+});
+
+describe("orderNotReady", () => {
+  const form = (pickupSlot?: string) => {
+    const data = new FormData();
+    if (pickupSlot !== undefined) data.set("pickupSlot", pickupSlot);
+    return data;
+  };
+
+  it("asks for a pickup time when none was chosen", () => {
+    expect(orderNotReady(form())).toBe("bad_pickup_slot");
+    expect(orderNotReady(form(""))).toBe("bad_pickup_slot");
+  });
+
+  it("lets a form with a pickup time through", () => {
+    expect(orderNotReady(form("12:00–13:00"))).toBeNull();
   });
 });

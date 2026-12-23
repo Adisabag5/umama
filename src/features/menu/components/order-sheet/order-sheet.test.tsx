@@ -2,12 +2,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cartTotal, type CartLine } from "@/core/cart";
+import { placeOrder } from "@/features/menu/actions";
 import en from "@/i18n/dictionaries/en.json";
 import he from "@/i18n/dictionaries/he.json";
-import { placeOrder } from "./actions";
-import { OrderSheet, type CartLine } from "./order-sheet";
+import { OrderSheet } from "./order-sheet";
 
-vi.mock("./actions", () => ({ placeOrder: vi.fn() }));
+vi.mock("@/features/menu/actions", () => ({ placeOrder: vi.fn() }));
 const placeOrderMock = vi.mocked(placeOrder);
 
 const lines: CartLine[] = [
@@ -15,16 +16,21 @@ const lines: CartLine[] = [
   { dishId: "rice-id", name: "Rice", quantity: 1, priceAgorot: 1500 },
 ];
 
+const orderFor = (pickupSlots: string[]) => ({
+  requestId: "request-id",
+  menuId: "menu-id",
+  pickupSlots,
+  lines,
+  total: cartTotal(lines),
+});
+
 function renderSheet(pickupSlots = ["12:00–13:00", "13:00–14:00"]) {
   const onClose = vi.fn();
   const onPlaced = vi.fn();
   render(
     <OrderSheet
+      order={orderFor(pickupSlots)}
       lang="en"
-      requestId="request-id"
-      menuId="menu-id"
-      pickupSlots={pickupSlots}
-      lines={lines}
       t={en.order}
       onClose={onClose}
       onPlaced={onPlaced}
@@ -275,11 +281,8 @@ describe("OrderSheet", () => {
   it("shows prices the Hebrew way on a Hebrew page (U-17)", () => {
     render(
       <OrderSheet
+        order={orderFor(["12:00–13:00"])}
         lang="he"
-        requestId="request-id"
-        menuId="menu-id"
-        pickupSlots={["12:00–13:00"]}
-        lines={lines}
         t={he.order}
         onClose={vi.fn()}
         onPlaced={vi.fn()}

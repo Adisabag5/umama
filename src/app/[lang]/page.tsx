@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "@/core/locale";
 import { getDictionary } from "@/i18n/dictionaries";
 import { formatDeadline, formatFriday } from "@/core/format";
-import { DISH_CATEGORIES } from "@/core/menu";
+import { DISH_CATEGORIES, type MenuDish } from "@/core/menu";
 import { getCurrentMenu } from "@/server/menu/current-menu";
-import { MenuBrowser, type MenuDish } from "@/features/menu/menu-browser";
+import { MenuPage } from "@/features/menu/menu-page";
 
 // The menu page: this Friday's menu from Supabase. The page is exactly one
 // screen tall: the header stays put and only the dish list scrolls.
@@ -62,7 +62,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                   .replace("{friday}", formatFriday(menu.fridayDate, lang))
               : dict.home.closed}
           </p>
-          <MenuBrowser
+          <MenuPage
             lang={lang}
             menuId={menu.id}
             pickupSlots={menu.pickupSlots}
