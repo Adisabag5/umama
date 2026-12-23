@@ -147,6 +147,41 @@ describe("OrderSheet", () => {
     expect(onPlaced).not.toHaveBeenCalled();
   });
 
+  it("keeps the chosen pickup time after a failure, and sends it again", async () => {
+    const user = userEvent.setup();
+    placeOrderMock.mockResolvedValue({ ok: false, error: { code: "server_error" } });
+    renderSheet();
+    await fillIn(user);
+    await user.click(screen.getByRole("radio", { name: "13:00–14:00" }));
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+    await screen.findByRole("alert");
+    expect(screen.getByRole("radio", { name: "13:00–14:00" })).toBeChecked();
+    const first = sentFields();
+
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+    await vi.waitFor(() => expect(placeOrderMock).toHaveBeenCalledTimes(2));
+    expect(sentFields()).toEqual(first);
+    expect(screen.getByRole("alert")).toHaveTextContent(en.order.errors.server_error);
+  });
+
+  it("sends the new pickup time when it is changed after a failure", async () => {
+    const user = userEvent.setup();
+    placeOrderMock.mockResolvedValue({ ok: false, error: { code: "server_error" } });
+    renderSheet();
+    await fillIn(user);
+    await user.click(screen.getByRole("radio", { name: "13:00–14:00" }));
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+    await screen.findByRole("alert");
+
+    await user.click(screen.getByRole("radio", { name: "12:00–13:00" }));
+    await user.click(screen.getByRole("button", { name: /Send order/ }));
+    await vi.waitFor(() => expect(placeOrderMock).toHaveBeenCalledTimes(2));
+    expect(sentFields().filter(([name]) => name === "pickupSlot")).toEqual([
+      ["pickupSlot", "12:00–13:00"],
+    ]);
+    expect(screen.getByRole("radio", { name: "12:00–13:00" })).toBeChecked();
+  });
+
   it("goes back to the menu", async () => {
     const user = userEvent.setup();
     const { onClose } = renderSheet();
