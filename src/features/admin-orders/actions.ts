@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { invalid, type ActionResult } from "@/core/action-result";
 import type { OrderStatus } from "@/core/db-types";
 import {
@@ -22,7 +22,6 @@ export async function setOrderStatus(
   const result = await saveOrderStatus(supabase, parsed.data.orderId, parsed.data.status);
   if (!result.ok) return result;
 
-  revalidatePath("/admin");
   updateTag("menu"); // a cancelled order frees its portions
   return result;
 }

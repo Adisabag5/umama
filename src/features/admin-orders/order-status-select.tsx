@@ -1,28 +1,33 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useOptimistic, useState, useTransition } from "react";
+import { useAdminSave } from "@/components/use-admin-save";
 import { ORDER_STATUSES } from "@/core/menu";
 import type { OrderStatus } from "@/core/db-types";
 import type { OrderStatusError } from "@/core/schemas/admin-order";
 import { orderStatusErrorText, orderStatusLabel } from "@/i18n/admin-he";
 import { setOrderStatus } from "./actions";
+import { keepOrderStatus } from "./keep-order-status";
 
 export function OrderStatusSelect({ orderId, status }: { orderId: string; status: OrderStatus }) {
-  const [value, setValue] = useState(status);
+  // The picked status while it saves; then whatever the refreshed order says,
+  // also when it was changed from another device.
+  const [value, showValue] = useOptimistic(status);
+  const runSave = useAdminSave();
   const [error, setError] = useState<OrderStatusError | null>(null);
   const [pending, startTransition] = useTransition();
   const errorId = useId();
 
   function change(next: OrderStatus) {
-    const before = value;
-    setValue(next);
     setError(null);
     startTransition(async () => {
-      const r = await setOrderStatus(orderId, next);
-      if (!r.ok) {
-        setValue(before);
-        setError(r.error.code);
-      }
+      showValue(next);
+      const r = await runSave(
+        () => setOrderStatus(orderId, next),
+        (result) => result.ok,
+        (client) => keepOrderStatus(client, orderId, next),
+      );
+      if (!r.ok) setError(r.error.code);
     });
   }
 

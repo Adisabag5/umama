@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_LOCALE, LOCALES } from "@/core/locale";
+import { passPickedMenu } from "@/server/admin/picked-menu";
 import { refreshSession } from "@/server/supabase/proxy-session";
 
 export async function proxy(request: NextRequest) {
@@ -7,6 +8,7 @@ export async function proxy(request: NextRequest) {
 
   // The admin page (Hebrew only, no locale in its address).
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    passPickedMenu(request);
     return refreshSession(request);
   }
 

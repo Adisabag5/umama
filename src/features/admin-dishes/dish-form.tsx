@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition } from "react";
+import { useAdminSave } from "@/components/use-admin-save";
 import { FieldError } from "@/components/ui/field-error";
 import { useFormErrors } from "@/components/ui/use-form-errors";
 import { adminNoticeText, categoryLabel, dishErrorText } from "@/i18n/admin-he";
@@ -22,8 +23,13 @@ export function DishForm({
   justCreated?: boolean;
   supabaseConfig: PublicSupabaseConfig;
 }) {
+  const runSave = useAdminSave();
   const [state, action, pending] = useActionState<DishFormResult, FormData>(
-    saveDish.bind(null, dish?.id ?? null),
+    (prev, form) =>
+      runSave(
+        () => saveDish(dish?.id ?? null, prev, form),
+        (r) => r?.ok === true,
+      ),
     justCreated ? { ok: true, data: null } : null,
   );
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -171,7 +177,10 @@ export function DishForm({
                 return;
               setDeleteError(null);
               startDelete(async () => {
-                const r = await deleteDish(dish.id);
+                const r = await runSave(
+                  () => deleteDish(dish.id),
+                  (result) => result.ok,
+                );
                 setDeleteError(r.ok ? null : dishErrorText[r.error.code]);
               });
             }}

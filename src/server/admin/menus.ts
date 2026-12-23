@@ -6,20 +6,20 @@ import type {
   AdminEditorMenu,
   AdminMenuForEditor,
   AdminMenuListItem,
+  AdminMenusPage,
 } from "@/core/admin-views";
 import type { MenuItemRow } from "@/core/db-types";
-import { addDays, israelLocalToIso, israelToday } from "@/core/kitchen-time";
+import { addDays, israelLocalToIso, israelToday, suggestFriday } from "@/core/kitchen-time";
 import { DEFAULT_PICKUP_SLOTS } from "@/core/menu";
 import type { MenuError, MenuFormData, NewMenuData } from "@/core/schemas/admin-menu";
 import { logFailure } from "@/server/log";
 import { countOf, rowOrNull, rowsOf } from "@/server/supabase/read";
-import { requireAdmin, type AdminSupabase } from "./session";
+import type { AdminSupabase } from "./session";
 
 const MENUS_LISTED = 20;
 
 // The latest menus, newest first, with how many dishes and orders each has.
-export async function listMenus(): Promise<AdminMenuListItem[]> {
-  const supabase = await requireAdmin();
+export async function listMenus(supabase: AdminSupabase): Promise<AdminMenuListItem[]> {
   return rowsOf(
     "listMenus",
     await supabase
@@ -31,11 +31,20 @@ export async function listMenus(): Promise<AdminMenuListItem[]> {
   );
 }
 
+// The menus page: the menus, and the Friday a new one would most likely be for.
+export async function getMenusPage(supabase: AdminSupabase): Promise<AdminMenusPage> {
+  const menus = await listMenus(supabase);
+  const suggestedFriday = suggestFriday(israelToday(), new Set(menus.map((m) => m.friday_date)));
+  return { menus, suggestedFriday };
+}
+
 // Everything the menu editor needs. Null when there is no such menu. If any
 // part fails to load it throws: an editor missing its dishes would delete
 // them on the next save (U-02).
-export async function getMenuForEditor(menuId: string): Promise<AdminMenuForEditor | null> {
-  const supabase = await requireAdmin();
+export async function getMenuForEditor(
+  supabase: AdminSupabase,
+  menuId: string,
+): Promise<AdminMenuForEditor | null> {
   const op = "getMenuForEditor";
   const [menuResult, itemsResult, dishesResult, ordersResult] = await Promise.all([
     supabase

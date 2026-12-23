@@ -5,10 +5,9 @@ import type { DishError, DishFormData } from "@/core/schemas/admin-dish";
 import { ownDishPhotoName } from "@/server/supabase/public";
 import { rowOrNull, rowsOf } from "@/server/supabase/read";
 import { logFailure } from "@/server/log";
-import { requireAdmin, type AdminSupabase } from "./session";
+import type { AdminSupabase } from "./session";
 
-export async function listDishes(): Promise<AdminDishListItem[]> {
-  const supabase = await requireAdmin();
+export async function listDishes(supabase: AdminSupabase): Promise<AdminDishListItem[]> {
   return rowsOf(
     "listDishes",
     await supabase
@@ -20,8 +19,10 @@ export async function listDishes(): Promise<AdminDishListItem[]> {
   );
 }
 
-export async function getDish(dishId: string): Promise<AdminDishForEdit | null> {
-  const supabase = await requireAdmin();
+export async function getDish(
+  supabase: AdminSupabase,
+  dishId: string,
+): Promise<AdminDishForEdit | null> {
   return rowOrNull(
     "getDish",
     await supabase

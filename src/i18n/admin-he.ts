@@ -69,8 +69,11 @@ export const orderStatusErrorText: Record<OrderStatusError, string> = {
 export const adminNoticeText = {
   fixFields: "יש שדות לתקן, הם מסומנים למעלה.",
   loadFailedTitle: "לא הצלחנו לטעון את הדף",
-  loadFailedBody: "שום דבר לא נשמר או נמחק. בדקו את החיבור ונסו שוב.",
+  loadFailedBody: "בדקו את החיבור ונסו שוב.",
+  savedNotReloadedTitle: "השינויים נשמרו",
+  savedNotReloadedBody: "אבל לא הצלחנו לטעון את הדף מחדש. בדקו את החיבור ונסו שוב.",
   retry: "לנסות שוב",
+  notRefreshed: "לא הצלחנו לרענן. מה שמוצג כאן אולי לא מעודכן.",
   noDishes: "עוד אין מנות.",
   dishesNotCopied: "התפריט נוצר, אבל המנות מהשבוע הקודם לא הועתקו. אפשר לסמן אותן כאן ולשמור.",
   noMenus: "עוד אין תפריטים. אפשר ליצור את הראשון למעלה.",
