@@ -47,13 +47,13 @@ describe("import rules (U-16)", { timeout: 120_000 }, () => {
     ],
     [
       "a feature importing another feature",
-      "src/features/menu/sheet.tsx",
-      'export { LoginForm } from "@/features/admin-auth/login-form";\n',
+      "src/features/menu/components/sheet.tsx",
+      'export { AdminLoginPage } from "@/features/admin-login/admin-login-page";\n',
       "boundaries/dependencies",
     ],
     [
       "a client feature importing server/",
-      "src/features/menu/sheet.tsx",
+      "src/features/menu/components/sheet.tsx",
       'export { logFailure } from "@/server/log";\n',
       "boundaries/dependencies",
     ],

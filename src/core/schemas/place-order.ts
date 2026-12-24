@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Cart } from "@/core/cart";
 import { DEFAULT_LOCALE, hasLocale, type Locale } from "@/core/locale";
 import { MAX_PORTIONS_PER_DISH } from "@/core/menu";
 import { normalizeIsraeliMobile } from "@/core/phone";
@@ -18,8 +19,10 @@ export const PLACE_ORDER_ERRORS = [
 export type PlaceOrderError = (typeof PLACE_ORDER_ERRORS)[number];
 
 const MAX_LINES = 30;
-const MAX_NAME = 60;
-const MAX_NOTES = 500;
+// Also the limits of the form's own fields.
+export const MIN_NAME = 2;
+export const MAX_NAME = 60;
+export const MAX_NOTES = 500;
 
 // Text as the order form sends it; anything else counts as empty.
 const text = z.unknown().transform((v) => (typeof v === "string" ? v.trim() : ""));
@@ -33,7 +36,7 @@ export const placeOrderSchema = z.object(
     // normal-looking failure and nothing is saved.
     website: text.refine((v) => v === "", "invalid_order"),
     lang: text.transform((v): Locale => (hasLocale(v) ? v : DEFAULT_LOCALE)),
-    name: text.refine((v) => v.length >= 2 && v.length <= MAX_NAME, "invalid_name"),
+    name: text.refine((v) => v.length >= MIN_NAME && v.length <= MAX_NAME, "invalid_name"),
     phone: text.transform((v, ctx) => {
       const phone = normalizeIsraeliMobile(v);
       if (!phone) {
@@ -90,8 +93,14 @@ export function placeOrderFields(form: FormData): PlaceOrderInput {
   };
 }
 
-// The cart lines a form sent: dish id → quantity.
-export function submittedCart(form: FormData): Record<string, number> {
+// Why this form can't be sent yet, or null. Only what the server would answer
+// less clearly: it reports a missing pickup time as "invalid_order".
+export function orderNotReady(form: FormData): PlaceOrderError | null {
+  return form.get("pickupSlot") ? null : "bad_pickup_slot";
+}
+
+// The cart a form sent.
+export function submittedCart(form: FormData): Cart {
   const quantities = form.getAll("quantity");
   return Object.fromEntries(
     form.getAll("dish").map((d, i) => [typeof d === "string" ? d : "", Number(quantities[i])]),

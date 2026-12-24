@@ -42,7 +42,7 @@ export const dishFormSchema = z.object({
   note_en: formText(120),
   description_he: formText(),
   description_en: formText(),
-  // Which photos are allowed is checked by server/admin/dishes.ts, against
+  // Which photos are allowed is checked by server/admin/dishes/save-dish.ts, against
   // the stored dish — the form sends no "previous photo" (U-04).
   photo_url: formText(500),
   active: z.unknown().transform((v) => v === "on"),

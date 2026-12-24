@@ -5,6 +5,7 @@ import prettier from "eslint-config-prettier/flat";
 import boundaries from "eslint-plugin-boundaries";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import tseslint from "typescript-eslint";
+import { featureRules } from "./eslint.features.mjs";
 
 // Rules only: eslint-config-next already registers the typescript-eslint,
 // react-hooks and jsx-a11y plugins, and a plugin can't be registered twice.
@@ -207,6 +208,9 @@ export default defineConfig([
     ignores: ["src/server/env.ts"],
     rules: { "no-restricted-properties": ["error", PROCESS_ENV] },
   },
+
+  // The inside of a feature: main file, private parts, forms and actions.
+  ...featureRules,
 
   // Formatting is Prettier's job.
   prettier,

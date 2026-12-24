@@ -1,8 +1,8 @@
 import "server-only";
 import { dehydrate, noop, QueryClient } from "@tanstack/react-query";
 import { adminKeys } from "@/core/admin-queries";
-import { listDishes } from "./dishes";
-import { getMenusPage } from "./menus";
+import { listDishes } from "./dishes/queries";
+import { getMenusPage } from "./menus/queries";
 import { getOrdersPage } from "./orders";
 import type { AdminSupabase } from "./session";
 

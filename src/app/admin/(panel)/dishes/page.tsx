@@ -1,5 +1,5 @@
-import { DishList } from "@/features/admin-dishes/dish-list";
+import { AdminDishListPage } from "@/features/admin-dish-list/admin-dish-list-page";
 
-export default function DishesPage() {
-  return <DishList />;
+export default function DishesRoute() {
+  return <AdminDishListPage />;
 }

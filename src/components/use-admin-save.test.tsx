@@ -4,7 +4,8 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { expect, it } from "vitest";
 import { adminKeys } from "@/core/admin-queries";
-import { useAdminSave } from "./use-admin-save";
+import { actionRedirect } from "@/testing/next-mocks";
+import { heldForm, useAdminSave } from "./use-admin-save";
 
 function setup() {
   const client = new QueryClient();
@@ -16,12 +17,12 @@ function setup() {
   const { result } = renderHook(() => useAdminSave(), { wrapper });
   const state = () => ({
     listIsOld: client.getQueryState(adminKeys.dishes)?.isInvalidated,
-    formKept: client.getQueryData(adminKeys.menuEditor("m1")) !== undefined,
+    form: heldForm(client.getQueryState(adminKeys.menuEditor("m1"))!) ?? "usable",
   });
   return { client, save: result.current, state };
 }
 
-it("after a save: lists are old, and forms kept from other pages are dropped", async () => {
+it("after a save: lists are old, and forms on pages that were left are held", async () => {
   const { save, state } = setup();
   expect(
     await save(
@@ -29,7 +30,7 @@ it("after a save: lists are old, and forms kept from other pages are dropped", a
       () => true,
     ),
   ).toEqual({ ok: true });
-  expect(state()).toEqual({ listIsOld: true, formKept: false });
+  expect(state()).toEqual({ listIsOld: true, form: "left" });
 });
 
 it("when nothing was saved, everything stays", async () => {
@@ -38,22 +39,33 @@ it("when nothing was saved, everything stays", async () => {
     () => Promise.resolve({ ok: false }),
     () => false,
   );
-  expect(state()).toEqual({ listIsOld: false, formKept: true });
+  expect(state()).toEqual({ listIsOld: false, form: "usable" });
 });
 
 it("a save that opens another page (redirect) still counts, and still redirects", async () => {
   const { save, state } = setup();
-  const redirect = new Error("NEXT_REDIRECT");
+  const redirect = actionRedirect("/admin/menus");
   await expect(
     save(
       () => Promise.reject(redirect),
       () => false,
     ),
   ).rejects.toBe(redirect);
-  expect(state()).toEqual({ listIsOld: true, formKept: false });
+  expect(state()).toEqual({ listIsOld: true, form: "left" });
 });
 
-it("a form left while it reloads after a save is dropped, never kept with old values", async () => {
+it("no answer: everything is old, but a form that was left keeps what was typed", async () => {
+  const { save, state } = setup();
+  await expect(
+    save(
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      () => false,
+    ),
+  ).rejects.toThrow("Failed to fetch");
+  expect(state()).toEqual({ listIsOld: true, form: "usable" });
+});
+
+it("a form left while it reloads after a save is held, never usable with old values", async () => {
   const { client, save } = setup();
   const queryKey = adminKeys.menuEditor("m1");
   const leave = new QueryObserver(client, {
@@ -70,5 +82,5 @@ it("a form left while it reloads after a save is dropped, never kept with old va
     () => Promise.resolve({ ok: true }),
     () => true,
   );
-  expect(client.getQueryData(queryKey)).toBeUndefined();
+  expect(heldForm(client.getQueryState(queryKey)!)).toBe("left");
 });

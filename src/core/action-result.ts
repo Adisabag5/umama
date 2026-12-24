@@ -4,15 +4,11 @@ import type { z } from "zod";
 // Expected failures are returned with a code; the UI maps the code to text.
 // Only unexpected failures throw.
 // fieldErrors: error codes by the form's input name (UI-2, UI-13).
-// values: what was typed, so a failed form shows it again (React resets a
-// form after its action). Never passwords or secrets (see formValues).
+// What was typed is not sent back: the form keeps it (useFormDraft).
 export type ActionError<Code extends string = string> = {
   code: Code;
   fieldErrors?: Record<string, string[]>;
-  values?: FormValues;
 };
-
-export type FormValues = Record<string, string | string[]>;
 
 export type ActionResult<T, Code extends string = string> =
   { ok: true; data: T } | { ok: false; error: ActionError<Code> };
@@ -51,29 +47,7 @@ export function invalid<Code extends string>(
   return fail(code, fieldErrors);
 }
 
-// The text a form sent, to show again after a failed submit (UI-2). Files
-// are dropped, and so is every name in `omit` — passwords and secrets are
-// never echoed back.
-export function formValues(form: FormData, omit: readonly string[] = []): FormValues {
-  const values: FormValues = {};
-  for (const name of new Set(form.keys())) {
-    if (omit.includes(name)) continue;
-    const texts = form.getAll(name).filter((v): v is string => typeof v === "string");
-    if (texts.length === 1) values[name] = texts[0] ?? "";
-    else if (texts.length > 1) values[name] = texts;
-  }
-  return values;
-}
-
-// A failed result that also carries what was typed.
-export function keepValues<Code extends string>(
-  result: { ok: false; error: ActionError<Code> },
-  values: FormValues,
-): { ok: false; error: ActionError<Code> } {
-  return { ok: false, error: { ...result.error, values } };
-}
-
-// The same, with the code only: for public actions, so a caller learns
+// invalid() with the code only: for public actions, so a caller learns
 // nothing about the form's fields (e.g. which one is the bot trap).
 export function invalidCode<Code extends string>(
   error: z.ZodError,

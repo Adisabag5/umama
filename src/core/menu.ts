@@ -62,3 +62,15 @@ export type CurrentMenu = {
   ordersOpen: boolean;
   dishes: CurrentMenuDish[];
 };
+
+// One dish as the menu page shows it, already in the page's language.
+export type MenuDish = {
+  id: string;
+  category: DishCategory;
+  name: string;
+  note: string;
+  description: string;
+  priceAgorot: number; // for display and the cart total; the server re-prices
+  photo: string | null;
+  portionsLeft: number | null; // null = no limit
+};

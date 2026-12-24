@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/testing/fake-db";
 import { ADMIN, type FakeSupabaseOptions } from "@/testing/fake-supabase";
-import { getDish, listDishes } from "./dishes";
-import { getMenuForEditor, listMenus } from "./menus";
+import { getDish, listDishes } from "./dishes/queries";
+import { getMenuForEditor, listMenus } from "./menus/queries";
 import { listMenuChoices, listOrders } from "./orders";
 import { requireAdmin } from "./session";
 
