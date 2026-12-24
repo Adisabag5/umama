@@ -1,15 +1,23 @@
 import { useEffect, useRef } from "react";
+import type { FieldSize } from "./field-class";
 
 type Props = {
   name: string;
   value: string;
+  label: string;
   checked: boolean;
+  size: FieldSize;
   dir?: "ltr" | "rtl";
   onChoose: () => void;
 };
 
+const look: Record<FieldSize, string> = {
+  large: "rounded-full bg-surface px-4",
+  small: "rounded-xl px-3",
+};
+
 // One choice of a RadioGroup, drawn as a pill.
-export function RadioOption({ name, value, checked, dir, onChoose }: Props) {
+export function RadioOption({ name, value, label, checked, size, dir, onChoose }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // React resets a form after its action, which puts each radio back to its
@@ -20,7 +28,9 @@ export function RadioOption({ name, value, checked, dir, onChoose }: Props) {
   }, [checked]);
 
   return (
-    <label className="cursor-pointer rounded-full border border-line bg-surface px-4 py-1.5 has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-ink">
+    <label
+      className={`cursor-pointer border border-line py-1.5 has-checked:border-accent has-checked:bg-accent has-checked:text-accent-ink ${look[size]}`}
+    >
       <input
         ref={inputRef}
         type="radio"
@@ -30,7 +40,7 @@ export function RadioOption({ name, value, checked, dir, onChoose }: Props) {
         onChange={onChoose}
         className="sr-only"
       />
-      <span dir={dir}>{value}</span>
+      <span dir={dir}>{label}</span>
     </label>
   );
 }

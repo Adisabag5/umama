@@ -1,5 +1,5 @@
-import { MenuList } from "@/features/admin-menus/menu-list";
+import { AdminMenuListPage } from "@/features/admin-menu-list/admin-menu-list-page";
 
-export default function MenusPage() {
-  return <MenuList />;
+export default function MenusRoute() {
+  return <AdminMenuListPage />;
 }

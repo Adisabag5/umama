@@ -1,5 +1,5 @@
-import { OrdersView } from "@/features/admin-orders/orders-view";
+import { AdminOrdersPage } from "@/features/admin-orders/admin-orders-page";
 
-export default function OrdersPage() {
-  return <OrdersView />;
+export default function OrdersRoute() {
+  return <AdminOrdersPage />;
 }

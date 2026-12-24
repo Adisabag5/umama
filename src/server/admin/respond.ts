@@ -1,6 +1,6 @@
 import "server-only";
 import type { AdminReadError } from "@/core/admin-queries";
-import { ReadFailedError } from "@/server/supabase/read";
+import { DatabaseError } from "@/server/supabase/read";
 import { checkAdmin, type AdminSupabase } from "./session";
 
 // Never kept by the browser's or anyone else's HTTP cache: orders hold
@@ -29,7 +29,7 @@ export async function respondToAdmin(
     return Response.json(data, { headers: HEADERS });
   } catch (error) {
     // Already logged where it failed (server/supabase/read.ts).
-    if (error instanceof ReadFailedError) return failed("read_failed", 503);
+    if (error instanceof DatabaseError) return failed("read_failed", 503);
     throw error;
   }
 }

@@ -62,7 +62,7 @@ export function OrderForm({ order, lang, t, onClose, onPlaced }: Props) {
         />
         <RadioGroup
           label={t.pickup}
-          options={order.pickupSlots}
+          options={order.pickupSlots.map((slot) => ({ value: slot, label: slot }))}
           optionDir="ltr"
           {...form.field("pickupSlot")}
         />

@@ -68,6 +68,10 @@ export const orderStatusErrorText: Record<OrderStatusError, string> = {
 // Messages shown by admin widgets that save on their own.
 export const adminNoticeText = {
   fixFields: "יש שדות לתקן, הם מסומנים למעלה.",
+  // A save got no answer: it may or may not have worked.
+  noAnswer: "לא קיבלנו תשובה, אז לא ברור אם זה נשמר. בדקו את החיבור ונסו שוב.",
+  signInNoAnswer: "לא קיבלנו תשובה. בדקו את החיבור ונסו שוב.",
+  signOutFailed: "לא הצלחנו לצאת. נסו שוב.",
   loadFailedTitle: "לא הצלחנו לטעון את הדף",
   loadFailedBody: "בדקו את החיבור ונסו שוב.",
   savedNotReloadedTitle: "השינויים נשמרו",

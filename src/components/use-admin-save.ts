@@ -5,14 +5,14 @@ import { useCallback } from "react";
 import { adminKeys, AdminReadFailed } from "@/core/admin-queries";
 
 // Runs a Server Action that saves, then refreshes the kept admin data, so
-// every page shows the change. Forms kept from other pages are dropped rather
-// than refreshed: a form doesn't take new values once it is on screen.
+// every page shows the change. Forms kept from other pages are dropped, so
+// they load again when they are opened.
 //
-// Saved is not the same as read back. After a save React resets the form to
-// the kept copy, so if that copy couldn't be refreshed the form is replaced by
+// Saved is not the same as read back. After a save the form shows the kept
+// copy again, so if that copy couldn't be refreshed the form is replaced by
 // "saved, but not reloaded" (LoadError) until it loads: old values on screen
 // would be saved over the new ones. A failed result keeps its form, which shows
-// what was typed (useFormErrors).
+// what was typed (useFormDraft).
 //
 // showSaved: puts what was saved into the kept data, for a page that shows it
 // directly. It then stays right even if the refresh fails.

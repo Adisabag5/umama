@@ -1,23 +1,5 @@
-import { Suspense } from "react";
-import { LoginForm } from "@/features/admin-auth/login-form";
+import { AdminLoginPage } from "@/features/admin-login/admin-login-page";
 
-export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
-  return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-8 px-6">
-      <div className="text-center">
-        <p dir="ltr" className="font-brand text-5xl italic text-accent">
-          Umama
-        </p>
-        <h1 className="mt-2 text-ink-muted">כניסה לניהול</h1>
-      </div>
-      <Suspense>
-        <Form searchParams={searchParams} />
-      </Suspense>
-    </main>
-  );
-}
-
-async function Form({ searchParams }: Pick<PageProps<"/admin/login">, "searchParams">) {
-  const { error } = await searchParams;
-  return <LoginForm notAdmin={error === "not_admin"} />;
+export default function LoginRoute({ searchParams }: PageProps<"/admin/login">) {
+  return <AdminLoginPage notAdmin={searchParams.then(({ error }) => error === "not_admin")} />;
 }

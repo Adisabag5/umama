@@ -1,5 +1,5 @@
 import { UUID } from "@/core/schemas/fields";
-import { getDish } from "@/server/admin/dishes";
+import { getDish } from "@/server/admin/dishes/queries";
 import { respondToAdmin } from "@/server/admin/respond";
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/admin/dishes/[id]">) {

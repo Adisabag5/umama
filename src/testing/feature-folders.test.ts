@@ -2,7 +2,9 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { featureFolderProblems } from "./feature-folders";
-import NOT_CONVERTED from "./features-not-converted.json";
+import notConverted from "./features-not-converted.json";
+
+const NOT_CONVERTED: readonly string[] = notConverted;
 
 const root = path.resolve(import.meta.dirname, "../features");
 const features = readdirSync(root, { withFileTypes: true })
