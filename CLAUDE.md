@@ -63,6 +63,10 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   layout does the first load and doesn't know which page it wraps (2026-12-22).
 - **UI-15, UI-12:** the order form is a hand-built full-screen sheet (no Escape, focus is
   not returned on close) until the headless UI library is chosen (2026-12-21).
+- **UI-1:** admin forms submit with `onSubmit` and TanStack Query's `useMutation`, not the
+  form's `action`: Adi chose TanStack Query as the default for APIs and async work, and a
+  failed connection must keep the form. They need JavaScript. Sign-in and the public order
+  form stay on `useActionState` (2026-12-24).
 - **CA-1:** the Supabase session cookie is readable by browser code, because the admin's
   photo upload uses the browser client (`src/browser/supabase/`) (2026-12-21).
 - **UI-4, CA-15, CA-16:** the admin has an `error.tsx` with retry (a failed read
@@ -88,27 +92,29 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
 
 - `src/app/` — routes only. `[lang]/` the public menu; `admin/` the admin (its own root
   layout, Hebrew, no locale; `(panel)/` the signed-in pages).
-- `src/features/` — `menu` (menu, cart, order form, `placeOrder`), `admin-auth`,
-  `admin-orders`, `admin-menus`, `admin-dishes`. Each `actions.ts` holds the Server Actions.
-  `menu` has the folder shape of Adi's code guide (tried here first, 2026-12-24):
-  `menu-page.tsx` arranges; `components/`, `forms/` (a form beside its hook) and `hooks/`.
-  Lint (`eslint.features.mjs`) and `src/testing/feature-folders.test.ts` enforce it; the
-  features still to convert are in `src/testing/features-not-converted.json`.
-  The admin's screens (`orders-view`, `menu-list`, `dish-list`, `*-editor-view`) read with
-  `useQuery`; the pages in `app/admin/` only place them.
+- `src/features/` — one folder per page, in the shape of Adi's code guide (2026-12-24):
+  `menu` (the public page), `admin-login`, `admin-panel` (the frame and sign-out),
+  `admin-orders`, `admin-menu-list`, `admin-menu-editor`, `admin-dish-list`,
+  `admin-dish-editor`. In each: `<feature>-page.tsx` (or `-layout.tsx`) arranges;
+  `components/`; `forms/` (a form beside its hook); `hooks/` (state, reads and saves);
+  `utils/`; `actions.ts` (Server Actions). `app/` imports only the page or layout. Lint
+  (`eslint.features.mjs`) and `src/testing/feature-folders.test.ts` enforce it.
 - `src/app/api/admin/` — the admin's reads for the browser (GET only), each through
   `respondToAdmin()` (`server/admin/respond.ts`).
 - `src/server/` — `env.ts` (settings, checked with Zod; the secret key only when the admin
   client needs it and at server start, never at build), `supabase/` (clients and the
   proxy's session refresh), `menu/current-menu.ts` (`getCurrentMenu()`, cached ~1 minute,
-  tag `menu`), `orders/place-order.ts`, `admin/` (`requireAdmin()` and the admin's reads
-  and writes).
+  tag `menu`), `orders/place-order.ts`, `admin/` (`requireAdmin()`; `menus/` and
+  `dishes/` have one file per operation — `save-menu.ts` — over `queries.ts`, the database
+  calls; `orders.ts`). A query throws `DatabaseError`; the operation says what that means
+  (`orFail` / `worked` in `or-fail.ts`).
 - `src/browser/supabase/` — the browser client (dish photo upload). `admin-api.ts` — calls
   `/api/admin` and checks each answer's shape (`core/schemas/admin-views.ts`).
-- `src/components/ui/form/` — the public form's elements, with `useFormDraft` (typed values
-  stay in the browser). The admin forms still use their own fields and `useFormErrors`.
+- `src/components/ui/` — elements that know nothing about Umama: `form/` (every form's
+  fields, `useFormDraft` for the typed values, `useFormErrors`), buttons. `components/` —
+  shared by the admin: `useAdminMutation` (one save), `useAdminForm` (a form on top of it).
 - `src/core/` — types, Zod schemas (`schemas/`), the cart's rules (`cart.ts`), prices, phone
-  numbers, Israel time, the WhatsApp message, the order summary.
+  numbers, Israel time, the WhatsApp message, the order summary, a new menu (`new-menu.ts`).
 - `src/i18n/`, `src/styles/` (`tokens.css`, `globals.css`, `fonts.ts`),
   `src/testing/` (the fake Supabase for tests), `e2e/` (Playwright).
 
@@ -191,7 +197,7 @@ After launch: client history, inventory, expenses and weekly profit.
   also sends signed-out visitors to `/admin/login`. A dish can be deleted only if it was
   never ordered (it is taken off menus first); an ordered dish can only be hidden. Admin
   saves call `updateTag("menu")` so the public page updates now; the admin's own pages
-  refresh through `useAdminSave()`.
+  refresh through `useAdminMutation()`.
 - **Admin data in the browser** (CA-11, 2026-12-22): keys, addresses and allowed staleness
   are in `core/admin-queries.ts`. On the first load the panel layout checks the sign-in and
   fills the cache with the three sections (`server/admin/first-load.ts`; the proxy hands it
@@ -200,7 +206,7 @@ After launch: client history, inventory, expenses and weekly profit.
   when you come back to the tab. If
   that fails, the page says it may be out of date. Edit forms are never refreshed while
   open and are kept 30 seconds after leaving, so a form doesn't start from old values.
-  Wrap every admin save in `useAdminSave()`: it refreshes what is kept, and if an edit form
+  Send every admin save through `useAdminMutation()` (on `useAdminSave()`): it refreshes what is kept, and if an edit form
   can't be read back after a save it shows "saved, but not reloaded" with a retry instead of
   the form, which would hold the old values. A saved order status is written into the kept orders
   first (`keepOrderStatus`), so the totals stay right even if the refresh fails. `/api` is outside
@@ -223,11 +229,13 @@ After launch: client history, inventory, expenses and weekly profit.
   `console.*` elsewhere, never a provider message or exception (they can quote a
   client's name, phone or notes). Thrown read errors name only the operation.
 - **Admin forms** (U-08): actions return `fieldErrors` keyed by the form's input names
-  (`invalid(..., inputName)`; nested menu dishes become `price_<id>` / `limit_<id>`) and
-  the typed `values` (`formValues`, never passwords). Forms use `useFormErrors`
-  (`components/ui/`): error text under its field linked by `aria-describedby`,
-  `aria-invalid`, focus on the first invalid field, values kept after React's form
-  reset. Sign-in is public, so it gets a code only and keeps the email in the browser.
+  (`invalid(..., inputName)`; nested menu dishes become `price_<id>` / `limit_<id>`), and
+  nothing that was typed: that stays in the browser (`useFormDraft`) until it is saved.
+  A form's hook builds on `useAdminForm()`; `useFormErrors` puts the error text under its
+  field linked by `aria-describedby`, `aria-invalid`, focus on the first invalid field.
+- **No answer to a save** (2026-12-24): when the connection drops, the page and what was
+  typed stay, and it says nobody knows whether it was saved. Nothing is sent again by
+  itself (`networkMode: "always"`, no retry). Sign-in is public, so it gets a code only and keeps the email in the browser.
 - **Failed reads are never empty data** (U-02): admin reads go through `rowsOf` /
   `rowOrNull` / `countOf` (`server/supabase/read.ts`), which log and throw; the
   endpoint answers 503 and the page shows its error screen instead of a list or editor
