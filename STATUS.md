@@ -19,12 +19,10 @@ in `~/DEV/umama-parked/mcp-server-2026-12-21/` (its README says how to bring it 
 Admin speed (merged 2026-12-24): the admin reads through TanStack Query, so pages already
 opened show at once. Tested against a fake Supabase only; the live site hasn't been checked.
 
-Code guide (branch `refactor/code-guide`, PR waiting for Adi, 2026-12-24): every feature has
-one folder per page in the agreed shape, enforced by lint; the admin's saves go through
-TanStack Query; the backend has one file per operation. It also fixes three bugs: a lost
-connection threw away what was typed, a dish taken off a menu came back after a refused
-save, and a chosen pickup time was lost after a failed order. Codex then reviewed
-it, and its five findings and a gap in the lint rules are fixed too.
+Code guide (merged 2026-12-24): every feature has one folder per page in the agreed shape,
+enforced by lint; the admin's saves go through TanStack Query; the backend has one file per
+operation. Admin forms keep what was typed after a refused, lost or partly saved answer,
+also when the page is left during the save. Not yet tried on the live site.
 
 ## Next step
 
@@ -32,10 +30,13 @@ Adi's order (2026-12-23): 1. finish the real menu, 2. finish the MCP server, 3. 
 to host. Details: "Next up" in CLAUDE.md. Also place a test order on the live site, now that
 order safety is merged.
 
+Pinned for later (Adi, 2026-12-24): adding a dish again after a lost answer can create it twice.
+Plan first, needs a migration: `~/DEV/umama-parked/duplicate-dish.md`.
+
 ## Needs Adi
 
 - Where to host: Vercel Pro or an own small server (Vercel's free plan is non-commercial).
-- Review the code guide PR, then try the admin on the live site: sign in, save a dish with a
+- Try the admin on the live site: sign in, save a dish with a
   photo, save a menu, change an order's status.
 - Should the public order form use TanStack Query too? It adds JavaScript for every client;
   left as it is.
