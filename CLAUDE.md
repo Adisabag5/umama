@@ -210,7 +210,8 @@ After launch: client history, inventory, expenses and weekly profit.
   open and are kept 30 seconds after leaving, so a form doesn't start from old values.
   Send every admin save through `useAdminMutation()` (on `useAdminSave()`): it refreshes what is kept, and if an edit form
   can't be read back after a save it shows "saved, but not reloaded" with a retry and
-  hides the form, which would hold the old values; what was typed since the save is kept. A saved order status is written into the kept orders
+  hides the form, which would hold the old values; what was typed since the save is kept. The
+  same goes for a form whose page was left during a save: it shows again once it is read again. A saved order status is written into the kept orders
   first (`keepOrderStatus`), so the totals stay right even if the refresh fails. `/api` is outside
   the proxy, so `respondToAdmin()` is each endpoint's own gate. The cache is in memory
   only (never in storage: it holds clients' phones); signing out, or a read answered with

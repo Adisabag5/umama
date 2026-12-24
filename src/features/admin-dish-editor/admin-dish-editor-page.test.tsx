@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { Activity } from "react";
 import { onlineManager } from "@tanstack/react-query";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fetchDish } from "@/browser/admin-api";
@@ -159,4 +160,35 @@ it("just created: says saved, until something is changed", async () => {
   expect(await screen.findByText(SAVED)).toBeInTheDocument();
   await userEvent.setup().type(price()!, "0");
   expect(screen.queryByText(SAVED)).not.toBeInTheDocument();
+});
+
+// More of this in admin-menu-editor/leaving-during-a-save.test.tsx.
+it("typed while saving, then left the page: kept on return, and not called saved", async () => {
+  let answer!: () => void;
+  vi.mocked(saveDish).mockReturnValueOnce(
+    new Promise((resolve) => (answer = () => resolve({ ok: true, data: null }))),
+  );
+  fetchMock.mockResolvedValueOnce(dish(4500)).mockResolvedValue(dish(6000));
+  const page = (mode: "visible" | "hidden") => (
+    <Activity mode={mode}>
+      <PhotoStorageProvider config={{ url: "https://x.supabase.invalid", publishableKey: "k" }}>
+        <AdminDishEditorPage id="d1" justCreated={false} />
+      </PhotoStorageProvider>
+    </Activity>
+  );
+  const user = userEvent.setup();
+  const { rerender } = renderWithQueries(page("visible"));
+  await waitFor(() => expect(price()).toHaveValue("45"));
+  await user.clear(price()!);
+  await user.type(price()!, "60");
+  await user.click(saveButton()!);
+  await user.clear(price()!);
+  await user.type(price()!, "70");
+  rerender(page("hidden"));
+  answer();
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  rerender(page("visible"));
+  await waitFor(() => expect(price()).toHaveValue("70"));
+  expect(screen.queryByText(SAVED)).not.toBeInTheDocument();
+  expect(saveDish).toHaveBeenCalledTimes(1);
 });

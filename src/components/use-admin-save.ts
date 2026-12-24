@@ -6,8 +6,9 @@ import { useCallback } from "react";
 import { adminKeys, AdminReadFailed } from "@/core/admin-queries";
 
 // Runs a Server Action that saves, then refreshes the kept admin data, so
-// every page shows the change. Forms kept from other pages are dropped, so
-// they load again when they are opened.
+// every page shows the change. Forms on pages that were left stay hidden when
+// they are opened again, until they are read again (EditorFrame): what was typed
+// in them is kept, for as long as the form itself is (EDITOR_KEPT_MS).
 //
 // Saved is not the same as read back. After a save the form shows the kept
 // copy again, so if that copy couldn't be refreshed the form is hidden behind
@@ -25,22 +26,22 @@ export function useAdminSave() {
       changed: (result: T) => boolean,
       showSaved?: (client: QueryClient) => void,
     ): Promise<T> => {
-      const dropForms = () =>
-        client.removeQueries({ queryKey: adminKeys.editors, type: "inactive" });
       let result: T;
       try {
         result = await save();
       } catch (error) {
         // Mark everything old; each page refreshes when it is shown. An action
         // that ends by opening another page (redirect) lands here too: it
-        // worked. With no answer, forms stay: they hold what was typed, and
-        // the warning that nobody knows.
-        if (isRedirect(error)) dropForms();
+        // worked. With no answer, a form that was left shows at once on return,
+        // with the warning that nobody knows.
+        if (isRedirect(error)) holdLeftForms(client);
         void client.invalidateQueries({ queryKey: adminKeys.all, refetchType: "none" });
         throw error;
       }
       if (changed(result)) {
-        dropForms();
+        // Not when only a part was saved: that form still holds everything that
+        // was sent, and must show what went wrong.
+        if (result?.ok) holdLeftForms(client);
         if (showSaved) {
           showSaved(client);
           // Not waited for: the page is already right, and waiting would hold
@@ -50,7 +51,7 @@ export function useAdminSave() {
         }
         // Waited for, so the form never falls back to its old values.
         await client.invalidateQueries({ queryKey: adminKeys.all });
-        if (result?.ok) await closeOldForms(client);
+        if (result?.ok) await holdOldForms(client);
       }
       return result;
     },
@@ -68,30 +69,43 @@ function isRedirect(error: unknown): boolean {
   }
 }
 
-const NOT_READ_BACK = 0;
+// A form is held while the data it starts from is older than a save. These stand
+// in dataUpdatedAt, which only a read that works replaces: so it stays held
+// through failed retries.
+const SAVED = 0; // this form was just saved
+const LEFT = 1; // its page was left; the save may have been another form's
 
-// A save replaced this data, and the new data hasn't been read yet. It stays so
-// through failed retries, until a read works.
-export function notReadBack(query: { data: unknown; dataUpdatedAt: number }): boolean {
-  return query.data !== undefined && query.dataUpdatedAt === NOT_READ_BACK;
+export function heldForm(query: { data: unknown; dataUpdatedAt: number }): "saved" | "left" | null {
+  if (query.data === undefined) return null;
+  if (query.dataUpdatedAt === SAVED) return "saved";
+  return query.dataUpdatedAt === LEFT ? "left" : null;
+}
+
+function holdLeftForms(client: QueryClient) {
+  const left = client.getQueryCache().findAll({ queryKey: adminKeys.editors, type: "inactive" });
+  for (const query of left) {
+    if (query.state.data !== undefined) query.setState({ dataUpdatedAt: LEFT });
+  }
 }
 
 // Forms still marked old after the refresh: it failed, is waiting for a
-// connection, or was dropped because the page was left.
-async function closeOldForms(client: QueryClient) {
-  const old = client
-    .getQueryCache()
-    .findAll({ queryKey: adminKeys.editors, predicate: (q) => q.state.isInvalidated });
-  await Promise.all(old.map((q) => q.cancel({ silent: true })));
+// connection, or stopped because the page was left.
+async function holdOldForms(client: QueryClient) {
+  holdLeftForms(client);
+  const old = client.getQueryCache().findAll({
+    queryKey: adminKeys.editors,
+    type: "active",
+    predicate: (q) => q.state.isInvalidated,
+  });
   for (const query of old) {
-    if (!query.isActive()) client.removeQueries({ queryKey: query.queryKey, exact: true });
-    else {
-      query.setState({
-        dataUpdatedAt: NOT_READ_BACK,
-        status: "error",
-        error: new AdminReadFailed("saved_not_reloaded"),
-        fetchStatus: "idle",
-      });
-    }
+    query.setState({ dataUpdatedAt: SAVED });
+    // Left and opened again meanwhile: it is being read right now.
+    if (query.state.fetchStatus === "fetching") continue;
+    await query.cancel({ silent: true });
+    query.setState({
+      status: "error",
+      error: new AdminReadFailed("saved_not_reloaded"),
+      fetchStatus: "idle",
+    });
   }
 }
