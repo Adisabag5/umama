@@ -11,6 +11,6 @@ export function useDeleteDish(dishId: string) {
   return {
     remove: () => deletion.run(undefined),
     pending: deletion.pending,
-    error: deletion.noAnswer ? adminNoticeText.noAnswer : refused,
+    error: deletion.noAnswer ? adminNoticeText.deleteNoAnswer : refused,
   };
 }

@@ -11,7 +11,7 @@ type Deleted = ActionResult<null, MenuError>;
 export function deleteMenu(supabase: AdminSupabase, menuId: string): Promise<Deleted> {
   return orFail("delete_failed", async (): Promise<Deleted> => {
     if ((await countOrders(supabase, menuId)) > 0) return fail("menu_has_orders");
-    await deleteMenuRow(supabase, menuId);
+    await deleteMenuRow(supabase, menuId, "deleteMenu");
     return ok(null);
   });
 }

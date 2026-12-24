@@ -43,6 +43,6 @@ async function addDishesOrUndo(
   if (await worked(() => insertMenuDishes(supabase, id, dishes))) {
     return ok({ id, dishesCopied: true });
   }
-  const undone = await worked(() => deleteMenuRow(supabase, id));
+  const undone = await worked(() => deleteMenuRow(supabase, id, "createMenu.undo"));
   return undone ? fail("copy_failed") : ok({ id, dishesCopied: false });
 }

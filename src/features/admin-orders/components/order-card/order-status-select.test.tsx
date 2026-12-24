@@ -29,7 +29,7 @@ describe("OrderStatusSelect", () => {
     renderWithQueries(<OrderStatusSelect orderId="o1" status="new" />);
     await user.selectOptions(screen.getByRole("combobox", { name: "סטטוס" }), "paid");
     expect(setOrderStatusMock).toHaveBeenCalledWith("o1", "paid");
-    // That the new status stays on screen: orders-view.test.tsx.
+    // That the new status stays on screen: admin-orders-page.test.tsx.
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 

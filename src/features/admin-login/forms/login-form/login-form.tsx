@@ -1,6 +1,7 @@
 "use client";
 
 import { TextField } from "@/components/ui/form/text-field";
+import { PasswordField } from "./password-field";
 import { useLoginForm } from "./use-login-form";
 
 export function LoginForm({ notAdmin }: { notAdmin: boolean }) {
@@ -17,15 +18,7 @@ export function LoginForm({ notAdmin }: { notAdmin: boolean }) {
         size="small"
         {...form.email}
       />
-      <TextField
-        label="סיסמה"
-        type="password"
-        required
-        autoComplete="current-password"
-        dir="ltr"
-        size="small"
-        {...form.password}
-      />
+      <PasswordField {...form.password} />
       {form.error && (
         <p
           id={form.errorId}

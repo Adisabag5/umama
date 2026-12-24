@@ -30,9 +30,11 @@ it("no answer: says so, keeps the email and can be tried again", async () => {
   render(<LoginForm notAdmin={false} />);
   await user.type(screen.getByLabelText("אימייל"), "adi@example.com");
   await user.type(screen.getByLabelText("סיסמה"), "secret-pass");
+  expect(document.body.innerHTML).not.toContain("secret-pass");
   await user.click(screen.getByRole("button", { name: "כניסה" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("לא קיבלנו תשובה");
+  expect(screen.getByLabelText("סיסמה")).toHaveValue("");
   expect(screen.getByLabelText("אימייל")).toHaveValue("adi@example.com");
   expect(screen.getByRole("button", { name: "כניסה" })).toBeEnabled();
 });

@@ -13,7 +13,10 @@ import { AdminOrdersPage } from "./admin-orders-page";
 
 vi.mock("@/browser/admin-api", () => ({ fetchOrdersPage: vi.fn() }));
 vi.mock("./actions", () => ({ setOrderStatus: vi.fn() }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useSearchParams: () => new URLSearchParams(),
+}));
 const fetchMock = vi.mocked(fetchOrdersPage);
 
 const page = (...statuses: OrderStatus[]): OrdersData => ({
@@ -166,4 +169,14 @@ it("a saved status doesn't wait for the refresh, which then brings the rest", as
   expect(select).toHaveValue("paid");
   arrive(page("paid", "new"));
   expect(await screen.findByText(/Client 2/)).toBeInTheDocument();
+});
+
+it("no answer to a status change that did save: the page reads it again", async () => {
+  fetchMock.mockResolvedValueOnce(page("new")).mockResolvedValue(page("paid"));
+  vi.mocked(setOrderStatus).mockRejectedValue(new TypeError("Failed to fetch"));
+  renderWithQueries(<AdminOrdersPage />);
+  const select = await screen.findByRole("combobox", { name: "סטטוס" });
+  await userEvent.setup().selectOptions(select, "paid");
+  expect(await screen.findByText(/לא קיבלנו תשובה/)).toBeInTheDocument();
+  await vi.waitFor(() => expect(select).toHaveValue("paid"));
 });

@@ -25,8 +25,12 @@ export function useAdminForm<Draft extends Record<string, string>, T, Code exten
   justSaved = false,
 }: Options<Draft, T, Code>) {
   const formRef = useRef<HTMLFormElement>(null);
-  const { draft, field, reset } = useFormDraft(initial);
-  const save = useAdminMutation(send, { changed, onSaved: reset, onLeft: reset });
+  const { draft, field, saved, reset } = useFormDraft(initial);
+  const save = useAdminMutation(({ form }: { form: FormData; draft: Draft }) => send(form), {
+    changed,
+    onSaved: (sent) => saved(sent.draft),
+    onLeft: reset,
+  });
   const errors = useFormErrors(save.result, errorText, formRef);
   // About the form as a whole, not about one field.
   const formError = save.noAnswer ? adminNoticeText.noAnswer : errors.general;
@@ -44,7 +48,7 @@ export function useAdminForm<Draft extends Record<string, string>, T, Code exten
       onSubmit: (event: React.SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         // Enter in a field submits too: never twice at once.
-        if (!save.pending) save.run(new FormData(event.currentTarget));
+        if (!save.pending) save.run({ form: new FormData(event.currentTarget), draft });
       },
     },
   };

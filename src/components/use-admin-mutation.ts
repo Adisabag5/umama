@@ -1,8 +1,9 @@
-import { useMutation, type QueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
 import { useAdminSave } from "@/components/use-admin-save";
 import type { ActionResult } from "@/core/action-result";
+import { adminKeys } from "@/core/admin-queries";
 
 // The connection dropped or the server broke: nobody knows if it was saved.
 class NoAnswerError extends Error {}
@@ -12,7 +13,7 @@ type Options<Input, Result> = {
   changed?: (result: Result) => boolean;
   // Puts what was saved straight into the kept data (see useAdminSave).
   showSaved?: (client: QueryClient, input: Input) => void;
-  onSaved?: () => void;
+  onSaved?: (input: Input) => void;
   // It ended by opening another page, and this one was left. Must be stable.
   onLeft?: () => void;
 };
@@ -20,7 +21,8 @@ type Options<Input, Result> = {
 // One admin action that changes something. It ends in one of three ways:
 // - result.ok: saved, and the kept admin data is refreshed;
 // - result.error: the server refused, with a code;
-// - noAnswer: nobody knows. The screen and what was typed stay.
+// - noAnswer: nobody knows. The screen and what was typed stay, and what the
+//   page shows is read again: it may have been saved after all.
 // An action can also end by opening another page (redirect): it stays pending
 // until this page is left.
 export function useAdminMutation<Input, T, Code extends string>(
@@ -28,11 +30,15 @@ export function useAdminMutation<Input, T, Code extends string>(
   { changed = (r) => r.ok, showSaved, onSaved, onLeft }: Options<Input, ActionResult<T, Code>> = {},
 ) {
   const runSave = useAdminSave();
-  const onScreen = useRef(false);
+  const client = useQueryClient();
+  const wasLeft = useRef(false); // since the last send
   const redirected = useRef(false);
   const mutation = useMutation({
     // Without this a save made offline waits, and is sent by itself later.
     networkMode: "always",
+    onMutate: () => {
+      wasLeft.current = false;
+    },
     mutationFn: async (input: Input) => {
       try {
         return await runSave(
@@ -45,13 +51,19 @@ export function useAdminMutation<Input, T, Code extends string>(
         throw new NoAnswerError();
       }
     },
-    onSuccess: (result) => {
-      if (result.ok) onSaved?.();
+    onSuccess: (result, input) => {
+      if (result.ok) onSaved?.(input);
     },
     onError: (error) => {
-      if (error instanceof NoAnswerError) return;
-      redirected.current = true;
-      if (!onScreen.current) startAgain(); // the other page opened first
+      const redirect = !(error instanceof NoAnswerError);
+      if (redirect && !wasLeft.current) {
+        redirected.current = true; // the other page is about to open
+        return;
+      }
+      void client.invalidateQueries({ queryKey: adminKeys.all });
+      // The other page opened first. Or this one was left and opened again
+      // meanwhile, and then Next opens nothing.
+      if (redirect) startAgain();
     },
   });
   const { reset } = mutation;
@@ -68,9 +80,8 @@ export function useAdminMutation<Input, T, Code extends string>(
     onLeft?.();
   }, [reset, onLeft]);
   useEffect(() => {
-    onScreen.current = true;
     return () => {
-      onScreen.current = false;
+      wasLeft.current = true;
       if (redirected.current) startAgain();
     };
   }, [startAgain]);

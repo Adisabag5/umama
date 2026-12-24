@@ -70,6 +70,7 @@ export const adminNoticeText = {
   fixFields: "יש שדות לתקן, הם מסומנים למעלה.",
   // A save got no answer: it may or may not have worked.
   noAnswer: "לא קיבלנו תשובה, אז לא ברור אם זה נשמר. בדקו את החיבור ונסו שוב.",
+  deleteNoAnswer: "לא קיבלנו תשובה, אז לא ברור אם זה נמחק. בדקו את החיבור ונסו שוב.",
   signInNoAnswer: "לא קיבלנו תשובה. בדקו את החיבור ונסו שוב.",
   signOutFailed: "לא הצלחנו לצאת. נסו שוב.",
   loadFailedTitle: "לא הצלחנו לטעון את הדף",

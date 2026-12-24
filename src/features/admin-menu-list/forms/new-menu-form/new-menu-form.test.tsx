@@ -84,4 +84,12 @@ describe("after a menu was created, on return it is a new form", () => {
     rerender(page("visible"));
     await expectNewForm();
   });
+
+  it("when the page was left and opened again before the answer", async () => {
+    const { redirect, rerender } = await create();
+    rerender(page("hidden"));
+    rerender(page("visible"));
+    redirect();
+    await expectNewForm();
+  });
 });

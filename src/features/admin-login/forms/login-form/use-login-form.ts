@@ -9,12 +9,12 @@ import { adminNoticeText, signInErrorText } from "@/i18n/admin-he";
 //
 // Sign-in is open to anyone, so the server sends back only an error code — no
 // field errors (DA-11). The email is kept after a failed attempt, the password
-// never is. `notAdmin`: the account that just signed in is not an admin.
+// never is: React
+// empties it with the form, and it is not held in state. `notAdmin`: the account that just signed in is not an admin.
 export function useLoginForm(notAdmin: boolean) {
   const formRef = useRef<HTMLFormElement>(null);
   const errorId = useId();
-  const { field } = useFormDraft({ email: "", password: "" });
-  const password = field("password");
+  const { field } = useFormDraft({ email: "" });
 
   const [result, action, pending] = useActionState(
     async (previous: SignInResult | "no_answer", form: FormData) => {
@@ -23,8 +23,6 @@ export function useLoginForm(notAdmin: boolean) {
       } catch (error) {
         unstable_rethrow(error); // signed in: it opens the admin
         return "no_answer" as const;
-      } finally {
-        password.onChange("");
       }
     },
     notAdmin ? { ok: false, error: { code: "not_admin" } } : null,
@@ -48,7 +46,7 @@ export function useLoginForm(notAdmin: boolean) {
   return {
     formProps: { ref: formRef, action },
     email: { ...field("email"), ...invalid },
-    password: { ...password, ...invalid },
+    password: { name: "password", ...invalid },
     pending,
     errorId,
     error: noAnswer ? adminNoticeText.signInNoAnswer : code && signInErrorText[code],

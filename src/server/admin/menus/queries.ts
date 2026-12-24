@@ -133,8 +133,13 @@ export async function updateMenu(
   return updated.length === 1;
 }
 
-export async function deleteMenuRow(supabase: AdminSupabase, menuId: string): Promise<void> {
-  succeed("deleteMenuRow", await supabase.from("menus").delete().eq("id", menuId));
+// `operation` is what the log says when it fails.
+export async function deleteMenuRow(
+  supabase: AdminSupabase,
+  menuId: string,
+  operation: "deleteMenu" | "createMenu.undo",
+): Promise<void> {
+  succeed(operation, await supabase.from("menus").delete().eq("id", menuId));
 }
 
 export async function countOrders(supabase: AdminSupabase, menuId: string): Promise<number> {

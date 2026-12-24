@@ -11,7 +11,7 @@ export function useDeleteMenu(menuId: string) {
     remove: () => deletion.run(undefined),
     pending: deletion.pending,
     error: deletion.noAnswer
-      ? adminNoticeText.noAnswer
+      ? adminNoticeText.deleteNoAnswer
       : (refused && menuErrorText[refused]) || undefined,
   };
 }

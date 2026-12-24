@@ -109,3 +109,20 @@ it("no answer: keeps what was typed, says nobody knows if it was saved, and can 
   expect(await screen.findByText("נשמר ✓")).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
+
+it("what is changed while a save runs is not lost when it succeeds", async () => {
+  let answer!: () => void;
+  saveDishMock.mockReturnValueOnce(
+    new Promise((resolve) => (answer = () => resolve({ ok: true, data: null }))),
+  );
+  const user = userEvent.setup();
+  renderForm();
+  await user.type(screen.getByLabelText("שם בעברית"), "עוף");
+  await user.type(screen.getByLabelText("Name in English"), "Chicken");
+  await user.type(screen.getByLabelText("מחיר רגיל (₪)"), "45");
+  await user.click(screen.getByRole("button", { name: "הוספת המנה" }));
+  await user.type(screen.getByLabelText("שם בעברית"), " בתנור");
+  answer();
+  expect(await screen.findByText("נשמר ✓")).toBeInTheDocument();
+  expect(screen.getByLabelText("שם בעברית")).toHaveValue("עוף בתנור");
+});
