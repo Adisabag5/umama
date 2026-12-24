@@ -31,15 +31,23 @@ const dish = (price_agorot: number): AdminDishForEdit => ({
   active: true,
   sort_order: 0,
 });
-const price = () => screen.queryByLabelText("מחיר רגיל (₪)");
+// By role: a hidden field can't be seen or used.
+const price = () => screen.queryByRole("textbox", { name: "מחיר רגיל (₪)" });
+const saveButton = () => screen.queryByRole("button", { name: "שמירה" });
+const retry = () => screen.getByRole("button", { name: "לנסות שוב" });
+const SAVED = "נשמר ✓";
+
+function renderPage(justCreated = false) {
+  renderWithQueries(
+    <PhotoStorageProvider config={{ url: "https://x.supabase.invalid", publishableKey: "k" }}>
+      <AdminDishEditorPage id="d1" justCreated={justCreated} />
+    </PhotoStorageProvider>,
+  );
+}
 
 async function savePrice(value: string) {
   const user = userEvent.setup();
-  renderWithQueries(
-    <PhotoStorageProvider config={{ url: "https://x.supabase.invalid", publishableKey: "k" }}>
-      <AdminDishEditorPage id="d1" justCreated={false} />
-    </PhotoStorageProvider>,
-  );
+  renderPage();
   const input = await screen.findByLabelText("מחיר רגיל (₪)");
   await user.clear(input);
   await user.type(input, value);
@@ -49,7 +57,7 @@ async function savePrice(value: string) {
 
 beforeEach(() => {
   fetchMock.mockReset();
-  vi.mocked(saveDish).mockResolvedValue({ ok: true, data: null });
+  vi.mocked(saveDish).mockReset().mockResolvedValue({ ok: true, data: null });
 });
 afterEach(() => onlineManager.setOnline(true));
 
@@ -81,4 +89,74 @@ it("saved, but the connection dropped before the reload: never the old values", 
   await savePrice("60");
   expect(await screen.findByRole("alert")).toHaveTextContent("השינויים נשמרו");
   expect(price()).not.toBeInTheDocument();
+});
+
+// Sends 60, types 70 while it saves, and then the save is answered.
+async function typeWhileSaving() {
+  let answer!: () => void;
+  vi.mocked(saveDish).mockReturnValueOnce(
+    new Promise((resolve) => (answer = () => resolve({ ok: true, data: null }))),
+  );
+  const user = await savePrice("60");
+  await user.clear(price()!);
+  await user.type(price()!, "70");
+  answer();
+  return user;
+}
+
+it("typed while saving: kept, and not called saved until it is", async () => {
+  fetchMock.mockResolvedValueOnce(dish(4500)).mockResolvedValueOnce(dish(6000));
+  const user = await typeWhileSaving();
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  expect(price()).toHaveValue("70");
+  expect(screen.queryByText(SAVED)).not.toBeInTheDocument();
+
+  fetchMock.mockResolvedValue(dish(7000));
+  await user.click(saveButton()!);
+  expect(await screen.findByText(SAVED)).toBeInTheDocument();
+  expect(price()).toHaveValue("70");
+});
+
+it("changed after a save: no longer called saved, until it is changed back", async () => {
+  fetchMock.mockResolvedValueOnce(dish(4500)).mockResolvedValue(dish(6000));
+  const user = await savePrice("60");
+  await screen.findByText(SAVED);
+  await user.type(price()!, "5");
+  expect(screen.queryByText(SAVED)).not.toBeInTheDocument();
+  await user.type(price()!, "{Backspace}");
+  expect(screen.getByText(SAVED)).toBeInTheDocument();
+});
+
+it("typed while saving, and the reload failed: kept through every retry, which only reads", async () => {
+  const failed = new AdminReadFailed("read_failed");
+  fetchMock
+    .mockResolvedValueOnce(dish(4500))
+    .mockRejectedValueOnce(failed)
+    .mockRejectedValueOnce(failed)
+    .mockResolvedValue({ ...dish(6000), name_he: "עוף חדש" });
+  const user = await typeWhileSaving();
+  expect(await screen.findByRole("alert")).toHaveTextContent("השינויים נשמרו");
+  expect(price()).not.toBeInTheDocument();
+  expect(saveButton()).not.toBeInTheDocument();
+
+  await user.click(retry()); // fails again: still nothing to send old values from
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+  expect(await screen.findByRole("alert")).toHaveTextContent("השינויים נשמרו"); // still says so
+  expect(price()).not.toBeInTheDocument();
+  expect(saveButton()).not.toBeInTheDocument();
+
+  await user.click(retry());
+  await waitFor(() => expect(price()).toHaveValue("70"));
+  expect(screen.getByLabelText("שם בעברית")).toHaveValue("עוף חדש"); // untouched: the fresh value
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(screen.queryByText(SAVED)).not.toBeInTheDocument();
+  expect(saveDish).toHaveBeenCalledTimes(1);
+});
+
+it("just created: says saved, until something is changed", async () => {
+  fetchMock.mockResolvedValue(dish(4500));
+  renderPage(true);
+  expect(await screen.findByText(SAVED)).toBeInTheDocument();
+  await userEvent.setup().type(price()!, "0");
+  expect(screen.queryByText(SAVED)).not.toBeInTheDocument();
 });

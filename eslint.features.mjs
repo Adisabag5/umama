@@ -18,10 +18,16 @@ const PRIVATE_PART = {
   message: "A private part of that folder: import the folder's main component instead.",
 };
 const ACTION_OUTSIDE_HOOK = {
-  regex: "(?:^\\.|/)/?actions$",
+  regex: "(?:^\\.|/)/?actions(?:\\.[jt]s)?$",
   allowTypeImports: true,
-  message: "Only hooks call server actions: a component shows things and reports what happened.",
+  message:
+    "Only hooks (use-*.ts) call server actions; a component shows and reports, a util only helps.",
 };
+const LOADED_ACTION = {
+  selector: "ImportExpression[source.value=/(^\\.|\\/)\\/?actions(\\.[jt]s)?$/]",
+  message: ACTION_OUTSIDE_HOOK.message,
+};
+const HOOKS = ["src/features/*/{hooks,forms}/**/use-*.ts"];
 const STATE_IN_FORM = {
   group: ["react"],
   importNames: ["useState", "useReducer", "useActionState", "useOptimistic", "useTransition"],
@@ -42,9 +48,12 @@ export const featureRules = [
   { files: ["src/app/**/*.{ts,tsx}"], ignores: TESTS, rules: forbid(MAIN_FILE_ONLY) },
   { files: ["src/features/**/*.{ts,tsx}"], ignores, rules: forbid(PRIVATE_PART) },
   {
-    files: ["src/features/**/*.tsx"],
-    ignores: [...ignores, "src/features/*/hooks/**"],
-    rules: forbid(PRIVATE_PART, ACTION_OUTSIDE_HOOK),
+    files: ["src/features/**/*.{ts,tsx}"],
+    ignores: [...ignores, ...HOOKS],
+    rules: {
+      ...forbid(PRIVATE_PART, ACTION_OUTSIDE_HOOK),
+      "no-restricted-syntax": ["error", LOADED_ACTION],
+    },
   },
   {
     files: ["src/features/*/forms/**/*.tsx"],

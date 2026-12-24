@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { invalid, type ActionResult } from "@/core/action-result";
+import { menuChanged } from "@/core/menu-rules";
 import {
   MENU_ERRORS,
   menuFormFields,
@@ -32,10 +33,7 @@ export async function saveMenu(
   }
 
   const result = await saving.saveMenu(supabase, id.data, parsed.data);
-  // items_not_saved: the menu row did save, and is live — refresh for it too.
-  if (result.ok || result.error.code === "items_not_saved") {
-    updateTag("menu"); // the public page shows the change right away
-  }
+  if (menuChanged(result)) updateTag("menu"); // the public page shows it right away
   return result;
 }
 

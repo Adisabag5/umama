@@ -8,6 +8,11 @@ export class RedirectError extends Error {
   }
 }
 
+// What the browser gets when a Server Action ends in redirect(): the call
+// rejects with this error, and Next then opens the page. It never answers.
+export const actionRedirect = (url: string) =>
+  Object.assign(new Error("NEXT_REDIRECT"), { digest: `NEXT_REDIRECT;push;${url};303;` });
+
 // Stand-ins for next/cache and next/navigation (vi.mock with these).
 export const nextCache = () => ({
   updateTag: vi.fn(),

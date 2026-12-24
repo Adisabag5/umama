@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EditorFrame } from "@/components/editor-frame";
 import { LoadError } from "@/components/load-error";
 import { LoadingView } from "@/components/loading-view";
 import type { AdminDishForEdit } from "@/core/admin-views";
@@ -26,7 +27,7 @@ export function AdminDishEditorPage({ id, justCreated }: Props) {
   }
 
   return (
-    <main className="flex flex-col gap-5 pt-5">
+    <EditorFrame query={query}>
       <div>
         <Link href="/admin/dishes" className="text-sm text-ink-muted hover:underline">
           → כל המנות
@@ -34,6 +35,6 @@ export function AdminDishEditorPage({ id, justCreated }: Props) {
         <h1 className="mt-1 text-xl font-medium">{dish ? dish.name_he : "מנה חדשה"}</h1>
       </div>
       <DishForm key={dish?.id ?? "new"} dish={dish} justCreated={justCreated} />
-    </main>
+    </EditorFrame>
   );
 }

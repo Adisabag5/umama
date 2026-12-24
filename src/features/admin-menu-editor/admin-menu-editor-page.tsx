@@ -1,9 +1,11 @@
 "use client";
 
 import { notFound } from "next/navigation";
+import { EditorFrame } from "@/components/editor-frame";
 import { LoadError } from "@/components/load-error";
 import { LoadingView } from "@/components/loading-view";
 import { editorDishes } from "@/core/menu-editor";
+import { canDeleteMenu } from "@/core/menu-rules";
 import { adminNoticeText, categoryLabel } from "@/i18n/admin-he";
 import { MenuHeading } from "./components/menu-heading";
 import { MenuForm } from "./forms/menu-form/menu-form";
@@ -20,7 +22,7 @@ export function AdminMenuEditorPage({ id, copyFailed }: { id: string; copyFailed
   const { menu, items, dishes, orderCount } = query.data;
 
   return (
-    <main className="flex flex-col gap-5 pt-5">
+    <EditorFrame query={query}>
       <MenuHeading menu={menu} orderCount={orderCount} />
       {copyFailed && (
         <p
@@ -33,8 +35,8 @@ export function AdminMenuEditorPage({ id, copyFailed }: { id: string; copyFailed
       <MenuForm
         menu={menu}
         dishes={editorDishes(dishes, items, (category) => categoryLabel[category])}
-        canDelete={orderCount === 0}
+        canDelete={canDeleteMenu(orderCount)}
       />
-    </main>
+    </EditorFrame>
   );
 }

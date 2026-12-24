@@ -10,7 +10,7 @@ export function NewMenuForm({ suggested }: { suggested: string }) {
   return (
     <form {...form.formProps} className={`${card} flex flex-col gap-3`}>
       <h2 className="font-medium">תפריט חדש</h2>
-      <div className="flex flex-wrap items-end gap-3">
+      <fieldset disabled={form.locked} className="flex min-w-0 flex-wrap items-end gap-3">
         <TextField label="לשישי" type="date" size="small" required {...form.field("friday_date")} />
         <div className="pb-2">
           <CheckboxField label="להתחיל מהמנות של התפריט הקודם" {...form.field("copy")} />
@@ -18,7 +18,7 @@ export function NewMenuForm({ suggested }: { suggested: string }) {
         <Button type="submit" disabled={form.pending}>
           {form.pending ? "רגע…" : "יצירה"}
         </Button>
-      </div>
+      </fieldset>
       <p className="text-xs text-ink-muted">
         נוצר כטיוטה, שלקוחות לא רואים. ההזמנות נסגרות ביום רביעי ב-22:00, ואפשר לשנות את זה בתפריט.
       </p>

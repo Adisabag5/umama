@@ -19,17 +19,19 @@ export function DishForm({ dish, justCreated = false }: Props) {
 
   return (
     <form {...form.formProps} className="flex flex-col gap-5">
-      <DishTexts field={form.field} />
-      <DishDetails field={form.field} />
-      <section className={card}>
-        <PhotoField
-          {...form.field("photo_url")}
-          uploading={form.photo.uploading}
-          failed={form.photo.failed}
-          onUpload={form.photo.upload}
-          onRemove={form.photo.remove}
-        />
-      </section>
+      <fieldset disabled={form.locked} className="flex min-w-0 flex-col gap-5">
+        <DishTexts field={form.field} />
+        <DishDetails field={form.field} />
+        <section className={card}>
+          <PhotoField
+            {...form.field("photo_url")}
+            uploading={form.photo.uploading}
+            failed={form.photo.failed}
+            onUpload={form.photo.upload}
+            onRemove={form.photo.remove}
+          />
+        </section>
+      </fieldset>
       <FormActions
         submitLabel={form.pending ? "שומר…" : waitingLabel}
         disabled={form.busy}

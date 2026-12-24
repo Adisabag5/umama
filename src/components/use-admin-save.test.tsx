@@ -4,6 +4,7 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { expect, it } from "vitest";
 import { adminKeys } from "@/core/admin-queries";
+import { actionRedirect } from "@/testing/next-mocks";
 import { useAdminSave } from "./use-admin-save";
 
 function setup() {
@@ -43,7 +44,7 @@ it("when nothing was saved, everything stays", async () => {
 
 it("a save that opens another page (redirect) still counts, and still redirects", async () => {
   const { save, state } = setup();
-  const redirect = new Error("NEXT_REDIRECT");
+  const redirect = actionRedirect("/admin/menus");
   await expect(
     save(
       () => Promise.reject(redirect),
@@ -51,6 +52,17 @@ it("a save that opens another page (redirect) still counts, and still redirects"
     ),
   ).rejects.toBe(redirect);
   expect(state()).toEqual({ listIsOld: true, formKept: false });
+});
+
+it("no answer: everything is old, but a form that was left keeps what was typed", async () => {
+  const { save, state } = setup();
+  await expect(
+    save(
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      () => false,
+    ),
+  ).rejects.toThrow("Failed to fetch");
+  expect(state()).toEqual({ listIsOld: true, formKept: true });
 });
 
 it("a form left while it reloads after a save is dropped, never kept with old values", async () => {

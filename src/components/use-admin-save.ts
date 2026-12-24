@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { unstable_rethrow } from "next/navigation";
 import { useCallback } from "react";
 import { adminKeys, AdminReadFailed } from "@/core/admin-queries";
 
@@ -9,8 +10,8 @@ import { adminKeys, AdminReadFailed } from "@/core/admin-queries";
 // they load again when they are opened.
 //
 // Saved is not the same as read back. After a save the form shows the kept
-// copy again, so if that copy couldn't be refreshed the form is replaced by
-// "saved, but not reloaded" (LoadError) until it loads: old values on screen
+// copy again, so if that copy couldn't be refreshed the form is hidden behind
+// "saved, but not reloaded" (EditorFrame) until it loads: old values on screen
 // would be saved over the new ones. A failed result keeps its form, which shows
 // what was typed (useFormDraft).
 //
@@ -30,9 +31,11 @@ export function useAdminSave() {
       try {
         result = await save();
       } catch (error) {
-        // An action that ends by opening another page (redirect) lands here
-        // too. Mark everything old; each page refreshes when it is shown.
-        dropForms();
+        // Mark everything old; each page refreshes when it is shown. An action
+        // that ends by opening another page (redirect) lands here too: it
+        // worked. With no answer, forms stay: they hold what was typed, and
+        // the warning that nobody knows.
+        if (isRedirect(error)) dropForms();
         void client.invalidateQueries({ queryKey: adminKeys.all, refetchType: "none" });
         throw error;
       }
@@ -55,6 +58,24 @@ export function useAdminSave() {
   );
 }
 
+// unstable_rethrow throws only what belongs to Next.
+function isRedirect(error: unknown): boolean {
+  try {
+    unstable_rethrow(error);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+const NOT_READ_BACK = 0;
+
+// A save replaced this data, and the new data hasn't been read yet. It stays so
+// through failed retries, until a read works.
+export function notReadBack(query: { data: unknown; dataUpdatedAt: number }): boolean {
+  return query.data !== undefined && query.dataUpdatedAt === NOT_READ_BACK;
+}
+
 // Forms still marked old after the refresh: it failed, is waiting for a
 // connection, or was dropped because the page was left.
 async function closeOldForms(client: QueryClient) {
@@ -66,8 +87,7 @@ async function closeOldForms(client: QueryClient) {
     if (!query.isActive()) client.removeQueries({ queryKey: query.queryKey, exact: true });
     else {
       query.setState({
-        data: undefined,
-        dataUpdatedAt: 0,
+        dataUpdatedAt: NOT_READ_BACK,
         status: "error",
         error: new AdminReadFailed("saved_not_reloaded"),
         fetchStatus: "idle",

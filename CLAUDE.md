@@ -112,9 +112,11 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   `/api/admin` and checks each answer's shape (`core/schemas/admin-views.ts`).
 - `src/components/ui/` — elements that know nothing about Umama: `form/` (every form's
   fields, `useFormDraft` for the typed values, `useFormErrors`), buttons. `components/` —
-  shared by the admin: `useAdminMutation` (one save), `useAdminForm` (a form on top of it).
+  shared by the admin: `useAdminMutation` (one save), `useAdminForm` (a form on top of it),
+  `EditorFrame` (an edit page, hidden while a save can't be read back).
 - `src/core/` — types, Zod schemas (`schemas/`), the cart's rules (`cart.ts`), prices, phone
-  numbers, Israel time, the WhatsApp message, the order summary, a new menu (`new-menu.ts`).
+  numbers, Israel time, the WhatsApp message, the order summary, a new menu (`new-menu.ts`),
+  what may happen to a saved one (`menu-rules.ts`).
 - `src/i18n/`, `src/styles/` (`tokens.css`, `globals.css`, `fonts.ts`),
   `src/testing/` (the fake Supabase for tests), `e2e/` (Playwright).
 
@@ -207,8 +209,8 @@ After launch: client history, inventory, expenses and weekly profit.
   that fails, the page says it may be out of date. Edit forms are never refreshed while
   open and are kept 30 seconds after leaving, so a form doesn't start from old values.
   Send every admin save through `useAdminMutation()` (on `useAdminSave()`): it refreshes what is kept, and if an edit form
-  can't be read back after a save it shows "saved, but not reloaded" with a retry instead of
-  the form, which would hold the old values. A saved order status is written into the kept orders
+  can't be read back after a save it shows "saved, but not reloaded" with a retry and
+  hides the form, which would hold the old values; what was typed since the save is kept. A saved order status is written into the kept orders
   first (`keepOrderStatus`), so the totals stay right even if the refresh fails. `/api` is outside
   the proxy, so `respondToAdmin()` is each endpoint's own gate. The cache is in memory
   only (never in storage: it holds clients' phones); signing out, or a read answered with
@@ -230,7 +232,8 @@ After launch: client history, inventory, expenses and weekly profit.
   client's name, phone or notes). Thrown read errors name only the operation.
 - **Admin forms** (U-08): actions return `fieldErrors` keyed by the form's input names
   (`invalid(..., inputName)`; nested menu dishes become `price_<id>` / `limit_<id>`), and
-  nothing that was typed: that stays in the browser (`useFormDraft`) until it is saved.
+  nothing that was typed: that stays in the browser (`useFormDraft`) until it is saved,
+  and so does every value that was sent. A form that creates something is locked while it saves.
   A form's hook builds on `useAdminForm()`; `useFormErrors` puts the error text under its
   field linked by `aria-describedby`, `aria-invalid`, focus on the first invalid field.
 - **No answer to a save** (2026-12-24): when the connection drops, the page and what was

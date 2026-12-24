@@ -27,6 +27,12 @@ const BAD: Record<string, string> = {
   "components/private-part.tsx": `export { Photo } from "${at}/components/card/photo";\n`,
   "hooks/private-form-hook.ts": `export { x } from "${at}/forms/x-form/use-x-form";\n`,
   "components/calls-action.tsx": action,
+  "components/calls-action-too.ts": action,
+  "utils/calls-action.ts": action,
+  "hooks/not-a-hook.ts": action,
+  "forms/x-form/not-a-hook.ts": action,
+  "components/with-extension.ts": `import { save } from "${at}/actions.js";\nexport const x = save;\n`,
+  "components/loads-action.ts": `export const x = () => import("${at}/actions");\n`,
   "forms/x-form/calls-action.tsx": action,
   "forms/x-form/holds-state.tsx": useState,
 };
@@ -64,7 +70,7 @@ describe("feature rules", { timeout: 120_000 }, () => {
   });
 
   it.each([...Object.keys(BAD), "app:bad.tsx"])("fails: %s", (name) => {
-    expect(broken.get(name)).toEqual([RULE]);
+    expect(broken.get(name)).toEqual([name.includes("loads-") ? "no-restricted-syntax" : RULE]);
   });
   it.each([...Object.keys(GOOD), "app:good.tsx"])("passes: %s", (name) => {
     expect(broken.get(name)).toEqual([]);

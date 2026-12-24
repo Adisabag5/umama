@@ -23,7 +23,8 @@ Code guide (branch `refactor/code-guide`, PR waiting for Adi, 2026-12-24): every
 one folder per page in the agreed shape, enforced by lint; the admin's saves go through
 TanStack Query; the backend has one file per operation. It also fixes three bugs: a lost
 connection threw away what was typed, a dish taken off a menu came back after a refused
-save, and a chosen pickup time was lost after a failed order.
+save, and a chosen pickup time was lost after a failed order. Codex then reviewed
+it, and its five findings and a gap in the lint rules are fixed too.
 
 ## Next step
 

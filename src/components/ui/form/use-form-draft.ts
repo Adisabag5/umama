@@ -10,26 +10,35 @@ export type FieldProps = {
 };
 
 // What the user typed, kept in the browser until it is saved. Fields nobody
-// touched show `initial`, also when it changes. saved(sent) forgets what was sent
-// but keeps what was changed since; reset() forgets everything.
+// touched show `initial`, also when it changes.
+// - sending(draft): from now on every field keeps what is being sent, also the
+//   untouched ones, so sending again after a failure sends the same thing;
+// - saved(sent): forgets what was sent, but keeps what was changed since;
+// - reset(): forgets everything;
+// - dirty: something here differs from `initial`.
 //   const { field } = useFormDraft({ name: "", notes: "" });
 //   <TextField label="…" {...field("name")} />
 export function useFormDraft<Draft extends Record<string, string>>(initial: Draft) {
-  const [typed, setTyped] = useState<Partial<Record<string, string>>>({});
-  const reset = useCallback(() => setTyped({}), []);
+  const [kept, setKept] = useState<Partial<Record<string, string>>>({});
+  const reset = useCallback(() => setKept({}), []);
+  const sending = useCallback((draft: Draft) => setKept((k) => ({ ...draft, ...k })), []);
   const saved = useCallback(
     (sent: Draft) =>
-      setTyped((t) => Object.fromEntries(Object.entries(t).filter(([k, v]) => v !== sent[k]))),
+      setKept((k) =>
+        Object.fromEntries(Object.entries(k).filter(([name, value]) => value !== sent[name])),
+      ),
     [],
   );
 
   return {
-    draft: { ...initial, ...typed },
+    draft: { ...initial, ...kept },
+    dirty: Object.keys(initial).some((name) => (kept[name] ?? initial[name]) !== initial[name]),
     field: (name: keyof Draft & string): FieldProps => ({
       name,
-      value: typed[name] ?? initial[name] ?? "",
-      onChange: (value) => setTyped((t) => ({ ...t, [name]: value })),
+      value: kept[name] ?? initial[name] ?? "",
+      onChange: (value) => setKept((k) => ({ ...k, [name]: value })),
     }),
+    sending,
     saved,
     reset,
   };

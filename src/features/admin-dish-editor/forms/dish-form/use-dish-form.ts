@@ -11,6 +11,7 @@ export function useDishForm(dish: AdminDishForEdit | null, justCreated: boolean)
     initial: dishDraft(dish),
     send: (data) => saveDish(dish?.id ?? null, data),
     errorText: dishErrorText,
+    creates: dish === null,
     justSaved: justCreated,
   });
   const photo = usePhotoUpload(form.field("photo_url").onChange);

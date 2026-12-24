@@ -8,5 +8,6 @@ export function useNewMenuForm(suggestedFriday: string) {
     initial: { friday_date: suggestedFriday, copy: TICKED },
     send: createMenu,
     errorText: menuErrorText,
+    creates: true,
   });
 }

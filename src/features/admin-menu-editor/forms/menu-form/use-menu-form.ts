@@ -2,6 +2,7 @@ import { TICKED } from "@/components/ui/form/checkbox-field";
 import { useAdminForm } from "@/components/use-admin-form";
 import type { AdminEditorMenu } from "@/core/admin-views";
 import type { EditorDish } from "@/core/menu-editor";
+import { menuChanged } from "@/core/menu-rules";
 import { saveMenu } from "@/features/admin-menu-editor/actions";
 import { dishFields, menuDraft } from "@/features/admin-menu-editor/utils/menu-draft";
 import { menuErrorText } from "@/i18n/admin-he";
@@ -11,8 +12,7 @@ export function useMenuForm(menu: AdminEditorMenu, dishes: readonly EditorDish[]
     initial: menuDraft(menu, dishes),
     send: (data) => saveMenu(menu.id, data),
     errorText: menuErrorText,
-    // items_not_saved: the menu row itself did save.
-    changed: (result) => result.ok || result.error.code === "items_not_saved",
+    changed: menuChanged,
   });
 
   return {
