@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { AdminReadFailed } from "@/core/admin-queries";
 import { EditingSessionContext } from "./editing-session";
@@ -24,10 +24,9 @@ export function EditorFrame({ query, children }: Props) {
     setReadAt(query.dataUpdatedAt);
     setSavedHere(false);
   }
-  const session = useMemo(() => ({ saved: () => setSavedHere(true) }), []);
 
   return (
-    <EditingSessionContext value={session}>
+    <EditingSessionContext value={{ saved: () => setSavedHere(true) }}>
       {held && query.isFetching && <LoadingView />}
       {held && !query.isFetching && (
         <LoadError
