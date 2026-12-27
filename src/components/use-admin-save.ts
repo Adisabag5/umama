@@ -12,9 +12,12 @@ import { adminKeys, AdminReadFailed } from "@/core/admin-queries";
 //
 // Saved is not the same as read back. After a save the form shows the kept
 // copy again, so if that copy couldn't be refreshed the form is hidden behind
-// "saved, but not reloaded" (EditorFrame) until it loads: old values on screen
+// an error with a retry (EditorFrame) until it loads: old values on screen
 // would be saved over the new ones. A failed result keeps its form, which shows
 // what was typed (useFormDraft).
+//
+// This refreshes every form, so it says nothing about whose save it was: only
+// the form that sent it says "saved" (useEditingSession).
 //
 // showSaved: puts what was saved into the kept data, for a page that shows it
 // directly. It then stays right even if the refresh fails.
@@ -69,22 +72,19 @@ function isRedirect(error: unknown): boolean {
   }
 }
 
-// A form is held while the data it starts from is older than a save. These stand
-// in dataUpdatedAt, which only a read that works replaces: so it stays held
-// through failed retries.
-const SAVED = 0; // this form was just saved
-const LEFT = 1; // its page was left; the save may have been another form's
+// A form is held while the data it starts from is older than a save, its own or
+// another form's. This stands in dataUpdatedAt, which only a read that works
+// replaces: so it stays held through failed retries.
+const HELD = 0;
 
-export function heldForm(query: { data: unknown; dataUpdatedAt: number }): "saved" | "left" | null {
-  if (query.data === undefined) return null;
-  if (query.dataUpdatedAt === SAVED) return "saved";
-  return query.dataUpdatedAt === LEFT ? "left" : null;
+export function isHeld(query: { data: unknown; dataUpdatedAt: number }): boolean {
+  return query.data !== undefined && query.dataUpdatedAt === HELD;
 }
 
 function holdLeftForms(client: QueryClient) {
   const left = client.getQueryCache().findAll({ queryKey: adminKeys.editors, type: "inactive" });
   for (const query of left) {
-    if (query.state.data !== undefined) query.setState({ dataUpdatedAt: LEFT });
+    if (query.state.data !== undefined) query.setState({ dataUpdatedAt: HELD });
   }
 }
 
@@ -98,13 +98,13 @@ async function holdOldForms(client: QueryClient) {
     predicate: (q) => q.state.isInvalidated,
   });
   for (const query of old) {
-    query.setState({ dataUpdatedAt: SAVED });
+    query.setState({ dataUpdatedAt: HELD });
     // Left and opened again meanwhile: it is being read right now.
     if (query.state.fetchStatus === "fetching") continue;
     await query.cancel({ silent: true });
     query.setState({
       status: "error",
-      error: new AdminReadFailed("saved_not_reloaded"),
+      error: query.state.error ?? new AdminReadFailed("read_failed"),
       fetchStatus: "idle",
     });
   }

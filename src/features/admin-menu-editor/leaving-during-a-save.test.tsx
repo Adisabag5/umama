@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { Activity } from "react";
+import { onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchMenuForEditor } from "@/browser/admin-api";
 import { AdminReadFailed, EDITOR_KEPT_MS } from "@/core/admin-queries";
 import type { AdminMenuForEditor } from "@/core/admin-views";
-import { menuErrorText } from "@/i18n/admin-he";
+import { adminNoticeText, menuErrorText } from "@/i18n/admin-he";
 import { renderWithQueries } from "@/testing/admin-queries";
 import { saveMenu } from "./actions";
 import { AdminMenuEditorPage } from "./admin-menu-editor-page";
@@ -52,9 +53,10 @@ let stored: Record<Id, string>;
 let read: (id: Id, signal?: AbortSignal) => Promise<AdminMenuForEditor>;
 const readStored = (id: Id) => Promise.resolve(menu(id, stored[id]));
 
-function Pages({ open }: { open: Id | null }) {
+// Another `visit` is a page Next no longer kept: a new form for the same menu.
+function Pages({ open, visit = 1 }: { open: Id | null; visit?: number }) {
   return (["m1", "m2"] as const).map((id) => (
-    <Activity key={id} mode={open === id ? "visible" : "hidden"}>
+    <Activity key={`${id}-${visit}`} mode={open === id ? "visible" : "hidden"}>
       <section aria-label={id}>
         <AdminMenuEditorPage id={id} copyFailed={false} />
       </section>
@@ -63,7 +65,7 @@ function Pages({ open }: { open: Id | null }) {
 }
 const page = (id: Id = "m1") => within(screen.getByRole("region", { name: id }));
 const slots = (id?: Id) => page(id).queryByRole("textbox", { name: "שעות איסוף (שורה לכל אחת)" });
-const saveButton = () => page().queryByRole("button", { name: "שמירה" });
+const saveButton = (id?: Id) => page(id).queryByRole("button", { name: "שמירה" });
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 
 // Opens the menu, sends 15:00, and types 16:00 while it saves.
@@ -72,7 +74,7 @@ async function typeDuringSave() {
   vi.mocked(saveMenu).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
   const user = userEvent.setup(vi.isFakeTimers() ? { advanceTimers: vi.advanceTimersByTime } : {});
   const { rerender } = renderWithQueries(<Pages open="m1" />);
-  const open = (id: Id | null) => rerender(<Pages open={id} />);
+  const open = (id: Id | null, visit?: number) => rerender(<Pages open={id} visit={visit} />);
   const type = async (value: string, id?: Id) => {
     await waitFor(() => expect(slots(id)).toBeInTheDocument());
     await user.clear(slots(id)!);
@@ -99,7 +101,10 @@ beforeEach(() => {
   vi.mocked(saveMenu).mockReset();
   vi.mocked(fetchMenuForEditor).mockImplementation((id, signal) => read(id as Id, signal));
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  onlineManager.setOnline(true);
+});
 
 async function expectNewerEdit() {
   await waitFor(() => expect(slots()).toHaveValue("16:00"));
@@ -204,5 +209,126 @@ describe("typed during a save, then left the page", () => {
     await waitFor(() => expect(slots()).toHaveValue("15:00"));
     expect(page().queryByRole("alert")).not.toBeInTheDocument();
     expect(saveMenu).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Refreshing is shared, but how a save went belongs to the form that sent it.
+describe("another form is open when the save is answered", () => {
+  const retry = (id?: Id) => page(id).findByRole("button", { name: "לנסות שוב" });
+  const failReads = () => (read = () => Promise.reject(readFailed));
+
+  // It couldn't be read again, and that is all it says.
+  async function expectOnlyRefreshFailed(id?: Id) {
+    expect(await page(id).findByRole("alert")).toHaveTextContent(adminNoticeText.loadFailedTitle);
+    expect(page(id).queryByText(adminNoticeText.savedNotReloadedTitle)).not.toBeInTheDocument();
+    // The form is only hidden: its own "saved" may still be in there.
+    for (const saved of page(id).queryAllByText(SAVED)) expect(saved).not.toBeVisible();
+    expect(saveButton(id)).not.toBeInTheDocument();
+  }
+  const expectSavedNotReloaded = async (id?: Id) =>
+    expect(await page(id).findByRole("alert")).toHaveTextContent(
+      adminNoticeText.savedNotReloadedTitle,
+    );
+
+  it("its refresh fails: it never says saved, keeps its edits, and a retry only reads", async () => {
+    const { open, saves, type, user } = await typeDuringSave();
+    open("m2");
+    await type("20:00", "m2");
+    failReads();
+    saves();
+    await expectOnlyRefreshFailed("m2");
+    await user.click(await retry("m2")); // fails again
+    await settle();
+    await expectOnlyRefreshFailed("m2");
+
+    read = readStored;
+    await user.click(await retry("m2"));
+    await waitFor(() => expect(slots("m2")).toHaveValue("20:00"));
+    expect(page("m2").queryByRole("alert")).not.toBeInTheDocument();
+    expect(page("m2").queryByText(SAVED)).not.toBeInTheDocument();
+    open("m1");
+    await expectNewerEdit(); // and one save in all
+  });
+
+  it("its refresh waits for a connection: the same", async () => {
+    const { open, saves, type } = await typeDuringSave();
+    open("m2");
+    await type("20:00", "m2");
+    onlineManager.setOnline(false);
+    saves();
+    await expectOnlyRefreshFailed("m2");
+    act(() => onlineManager.setOnline(true)); // reads again by itself
+    await waitFor(() => expect(slots("m2")).toHaveValue("20:00"));
+    expect(page("m2").queryByText(SAVED)).not.toBeInTheDocument();
+    expect(saveMenu).toHaveBeenCalledTimes(1);
+  });
+
+  it("the form that sent it says so when it is opened again and can't be read", async () => {
+    const { open, saves } = await typeDuringSave();
+    open("m2");
+    await waitFor(() => expect(slots("m2")).toBeInTheDocument());
+    saves();
+    await settle();
+    failReads();
+    open("m1");
+    await expectSavedNotReloaded("m1");
+  });
+
+  it.each(["Next no longer kept the page", "the data was no longer kept"])(
+    "a newer form for the same menu (%s): not its save",
+    async (why) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const { open, saves, type, user } = await typeDuringSave();
+      const visit = why.startsWith("Next") ? 2 : 1;
+      open(null);
+      if (visit === 1) await act(() => vi.advanceTimersByTimeAsync(EDITOR_KEPT_MS + 1000));
+      open("m1", visit);
+      await waitFor(() => expect(slots()).toHaveValue("12:00")); // a new form
+      await type("17:00");
+      failReads();
+      saves();
+      await expectOnlyRefreshFailed();
+
+      read = readStored;
+      await user.click(await retry());
+      await waitFor(() => expect(slots()).toHaveValue("17:00"));
+      expect(page().queryByText(SAVED)).not.toBeInTheDocument();
+      expect(saveMenu).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(["first", "last"])("both were sent, and this one is answered %s", async (order) => {
+    const { open, saves, type, user } = await typeDuringSave();
+    let answer!: (result: Answer) => void;
+    vi.mocked(saveMenu).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    open("m2");
+    await type("20:00", "m2");
+    await user.click(saveButton("m2")!);
+    failReads();
+    if (order === "last") {
+      saves();
+      await expectOnlyRefreshFailed("m2");
+    }
+    answer({ ok: true, data: null });
+    await expectSavedNotReloaded("m2");
+    if (order === "first") {
+      saves();
+      await settle();
+      await expectSavedNotReloaded("m2"); // the other answer doesn't take it away
+    }
+    expect(saveMenu).toHaveBeenCalledTimes(2);
+  });
+
+  it("a save that was read back is over: a later failed refresh isn't about it", async () => {
+    const { open, saves, type, user } = await typeDuringSave();
+    open("m2");
+    await type("20:00", "m2");
+    vi.mocked(saveMenu).mockResolvedValueOnce({ ok: true, data: null });
+    stored.m2 = "20:00";
+    await user.click(saveButton("m2")!);
+    expect(await page("m2").findByText(SAVED)).toBeInTheDocument();
+    failReads();
+    saves();
+    await expectOnlyRefreshFailed("m2");
   });
 });

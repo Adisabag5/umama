@@ -6,7 +6,7 @@
 - **State:** active
 - **Stage:** milestone 7 (launch) is next; milestones 1–6 done. The React + Next standard
   is merged and Vercel deploys `main`. See "Next up" in CLAUDE.md.
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-27
 
 ## Where I stopped
 
@@ -23,6 +23,9 @@ Code guide (merged 2026-12-24): every feature has one folder per page in the agr
 enforced by lint; the admin's saves go through TanStack Query; the backend has one file per
 operation. Admin forms keep what was typed after a refused, lost or partly saved answer,
 also when the page is left during the save. Not yet tried on the live site.
+
+Save feedback (2026-12-27): only the form that sent a save says it was
+saved. Before, another open form could say so too, when its own refresh failed.
 
 ## Next step
 
