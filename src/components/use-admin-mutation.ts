@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
+import { useEditingSession } from "@/components/editing-session";
 import { useAdminSave } from "@/components/use-admin-save";
 import type { ActionResult } from "@/core/action-result";
 import { adminKeys } from "@/core/admin-queries";
@@ -30,6 +31,7 @@ export function useAdminMutation<Input, T, Code extends string>(
   { changed = (r) => r.ok, showSaved, onSaved, onLeft }: Options<Input, ActionResult<T, Code>> = {},
 ) {
   const runSave = useAdminSave();
+  const session = useEditingSession();
   const client = useQueryClient();
   const wasLeft = useRef(false); // since the last send
   const redirected = useRef(false);
@@ -42,7 +44,11 @@ export function useAdminMutation<Input, T, Code extends string>(
     mutationFn: async (input: Input) => {
       try {
         return await runSave(
-          () => send(input),
+          async () => {
+            const result = await send(input);
+            if (result.ok) session.saved();
+            return result;
+          },
           changed,
           showSaved && ((client) => showSaved(client, input)),
         );

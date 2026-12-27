@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { expect, it } from "vitest";
 import { adminKeys } from "@/core/admin-queries";
 import { actionRedirect } from "@/testing/next-mocks";
-import { heldForm, useAdminSave } from "./use-admin-save";
+import { isHeld, useAdminSave } from "./use-admin-save";
 
 function setup() {
   const client = new QueryClient();
@@ -17,7 +17,7 @@ function setup() {
   const { result } = renderHook(() => useAdminSave(), { wrapper });
   const state = () => ({
     listIsOld: client.getQueryState(adminKeys.dishes)?.isInvalidated,
-    form: heldForm(client.getQueryState(adminKeys.menuEditor("m1"))!) ?? "usable",
+    form: isHeld(client.getQueryState(adminKeys.menuEditor("m1"))!) ? "held" : "usable",
   });
   return { client, save: result.current, state };
 }
@@ -30,7 +30,7 @@ it("after a save: lists are old, and forms on pages that were left are held", as
       () => true,
     ),
   ).toEqual({ ok: true });
-  expect(state()).toEqual({ listIsOld: true, form: "left" });
+  expect(state()).toEqual({ listIsOld: true, form: "held" });
 });
 
 it("when nothing was saved, everything stays", async () => {
@@ -51,7 +51,7 @@ it("a save that opens another page (redirect) still counts, and still redirects"
       () => false,
     ),
   ).rejects.toBe(redirect);
-  expect(state()).toEqual({ listIsOld: true, form: "left" });
+  expect(state()).toEqual({ listIsOld: true, form: "held" });
 });
 
 it("no answer: everything is old, but a form that was left keeps what was typed", async () => {
@@ -82,5 +82,5 @@ it("a form left while it reloads after a save is held, never usable with old val
     () => Promise.resolve({ ok: true }),
     () => true,
   );
-  expect(heldForm(client.getQueryState(queryKey)!)).toBe("left");
+  expect(isHeld(client.getQueryState(queryKey)!)).toBe(true);
 });
