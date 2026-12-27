@@ -85,6 +85,8 @@ describe("answers", () => {
     expect(ordersPageSchema.parse(await nearest.json()).menuId).toBe(MENU);
     const picked = await getOrders(request(`/api/admin/orders?menu=${LATER}`));
     expect(ordersPageSchema.parse(await picked.json()).menuId).toBe(LATER);
+    const noId = await getOrders(request("/api/admin/orders?menu=invalid"));
+    expect(ordersPageSchema.parse(await noId.json()).menuId).toBe(MENU);
   });
 
   it("menus: with no menus yet, still suggests a Friday", async () => {

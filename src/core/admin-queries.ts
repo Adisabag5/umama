@@ -2,6 +2,13 @@
 // under /api/admin know them. Shared by the server, which fills the cache on
 // the first load, and the browser, which refreshes it.
 
+import { UUID } from "./schemas/fields";
+
+// The Friday picked by ?menu= (the orders page's address and its endpoint).
+// Null, for the nearest Friday, unless it is an id. Everyone who reads ?menu=
+// uses this, so the server and the browser keep the orders under the same key.
+export const pickedMenuId = (menu: string | null) => (menu && UUID.test(menu) ? menu : null);
+
 export const adminKeys = {
   all: ["admin"],
   // Every Friday's orders kept so far.

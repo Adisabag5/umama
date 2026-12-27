@@ -16,7 +16,7 @@ it("passes on the Friday picked in the orders page's address", () => {
   expect(pickedFor(`/admin?menu=${MENU}`)).toBe(MENU);
 });
 
-it.each(["/admin", "/admin?menu=אבג", `/admin/menus?menu=${MENU}`])(
+it.each(["/admin", "/admin?menu=", "/admin?menu=אבג", `/admin/menus?menu=${MENU}`])(
   "%s: no picked Friday, whatever the visitor sent",
   (path) => {
     expect(pickedFor(path)).toBeNull();

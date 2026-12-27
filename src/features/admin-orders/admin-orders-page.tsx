@@ -5,6 +5,7 @@ import { EmptyNote } from "@/components/empty-note";
 import { LoadError } from "@/components/load-error";
 import { LoadingView } from "@/components/loading-view";
 import { NotRefreshedNote } from "@/components/not-refreshed-note";
+import { pickedMenuId } from "@/core/admin-queries";
 import { formatFriday, formatPrice } from "@/core/format";
 import { summarizeOrders } from "@/core/order-summary";
 import { CookingList } from "./components/cooking-list";
@@ -16,7 +17,7 @@ import { useOrdersPage } from "./hooks/use-orders-page";
 
 // Orders for one Friday: the nearest upcoming menu unless ?menu= picks another.
 export function AdminOrdersPage() {
-  const query = useOrdersPage(useSearchParams().get("menu"));
+  const query = useOrdersPage(pickedMenuId(useSearchParams().get("menu")));
   if (query.isPending) return <LoadingView />;
   if (!query.data) return <LoadError error={query.error} retry={() => void query.refetch()} />;
 
