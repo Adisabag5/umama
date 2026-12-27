@@ -15,8 +15,10 @@ vi.mock("@/browser/admin-api", () => ({ fetchOrdersPage: vi.fn() }));
 vi.mock("./actions", () => ({ setOrderStatus: vi.fn() }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(address.search),
 }));
+// The query part of the page's address.
+const address = vi.hoisted(() => ({ search: "" }));
 const fetchMock = vi.mocked(fetchOrdersPage);
 
 const page = (...statuses: OrderStatus[]): OrdersData => ({
@@ -37,6 +39,7 @@ const page = (...statuses: OrderStatus[]): OrdersData => ({
 
 beforeEach(() => {
   fetchMock.mockReset();
+  address.search = "";
 });
 afterEach(() => onlineManager.setOnline(true));
 
@@ -57,6 +60,34 @@ it("back on the page within a minute: the kept orders, and no request at all", (
   expect(screen.getByText(/Client 1/)).toBeInTheDocument();
   expect(client.isFetching()).toBe(0);
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+// The key is the one the server's first load uses for the same address.
+const PICKED = "8f9c2a3e-1b2c-4d5e-8f90-123456789abc";
+it.each([
+  ["an empty ?menu=", "menu=", null],
+  ["a ?menu= that is no id", "menu=invalid", null],
+  ["a picked Friday", `menu=${PICKED}`, PICKED],
+])("%s: shows what the server loaded, and no request at all", (_name, search, loaded) => {
+  address.search = search;
+  const { client, rerender } = renderWithQueries(<p>another page</p>);
+  client.setQueryData(adminKeys.orders(loaded), page("new"));
+  rerender(<AdminOrdersPage />);
+  expect(screen.getByText(/Client 1/)).toBeInTheDocument();
+  expect(client.isFetching()).toBe(0);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["a ?menu= that is no id", "menu=invalid", null],
+  ["a picked Friday", `menu=${PICKED}`, PICKED],
+])("%s, nothing loaded yet: asks for the Friday it is kept under", async (_name, search, asked) => {
+  address.search = search;
+  fetchMock.mockResolvedValue(page("new"));
+  const { client } = renderWithQueries(<AdminOrdersPage />);
+  expect(await screen.findByText(/Client 1/)).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith(asked, expect.anything());
+  expect(client.getQueryData(adminKeys.orders(asked))).toEqual(page("new"));
 });
 
 it("back on the page later: the kept orders at once, then the new ones", async () => {
