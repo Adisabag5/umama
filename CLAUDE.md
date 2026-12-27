@@ -10,6 +10,11 @@ menu and order page for clients, and an admin page for running the business.
 
 @~/DEV/claude/conventions/react-next.md
 
+How the code is designed (components, business logic, forms, sharing, backend layers, folders,
+async): Adi's code guide, `~/DEV/claude/conventions/code-guide.md`, the source of truth since
+2026-12-24. The standard above loads it. Umama was the first project built to it, so its code
+is also the worked example. Plan, write and review by it.
+
 capabilities: accounts, persistent_data, client_sync (admin only), i18n, rtl, production
 (not: external_effects — WhatsApp is a `wa.me` link the client opens; the app sends
 nothing itself; not: webhooks)
