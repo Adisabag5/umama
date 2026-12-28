@@ -47,7 +47,7 @@ export function MenuPage({
   // The open order form's order id; null = the form is closed.
   const [requestId, setRequestId] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const cart = useCart(dishes);
+  const cart = useCart(menuId, dishes);
   const shown = dishes.filter((d) => d.category === selected);
 
   function selectGroup(id: DishCategory) {

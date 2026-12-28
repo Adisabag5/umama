@@ -52,7 +52,8 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
 - **CA-6:** no backup has been restored and checked yet. Do it before launch (2026-12-21).
 - **CA-3:** no shared-store rate limits. Sign-in relies on Supabase Auth's own limits;
   orders are limited in the database by `place_order()`: per hour, 3 per phone and
-  8 orders / 80 portions per internet connection (0005). There is no bot check, so a
+  30 orders / 200 portions per internet connection (0006; phones on one mobile network can
+  share a connection). There is no bot check, so a
   script using many connections can still place fake orders (2026-12-22).
 - **DA-10:** saving a menu (menu row, then its dishes), deleting a dish (off menus, then
   the dish) and copying last week's dishes are separate writes, not one transaction.
@@ -90,8 +91,9 @@ Each: rule, reason, date. "Needs Adi" ones are also in `STATUS.md`.
   number with the order pre-typed (a `wa.me` link — no WhatsApp Business API in v1).
   The message holds only the order number and the dishes, because it travels in a URL;
   name, phone, notes and pickup time are read in the admin (decided 2026-12-21).
-- **Prices:** `place_order()` in the database prices every order; the browser sends only
-  dish ids and quantities. A price is copied onto the order item when the order is placed.
+- **Prices:** `place_order()` in the database prices every order. The browser sends dish ids,
+  quantities and the total the client saw, which is only compared: if a price changed, nothing
+  is saved until the client sends the new total (0006). A price is copied onto the order item when the order is placed.
 
 ## Code map
 
@@ -183,6 +185,11 @@ After launch: client history, inventory, expenses and weekly profit.
   (`browser/order-attempt.ts`, kept in the tab until the order is confirmed, so it
   survives a reload). `place_order()` answers a known id with the saved order, and
   `changed: true` if the retry asked for something else (the confirmation says so).
+- **The cart** (2026-12-28) is kept in the browser tab, for one menu (`browser/saved-cart.ts`),
+  so a reload or a language switch keeps it. When an order is refused because the menu changed
+  (`menuWasOutdated()`), the action calls `updateTag("menu")`: the answer brings the new menu,
+  and the open form shows what can still be ordered (`availableCart()`). Use `updateTag`, not
+  `revalidateTag("menu", "max")`, which could keep an old "1 left" for a minute.
 - **Fake orders** (0005): `server/orders/visitor.ts` sends a keyed hash of the
   connection's address (never the address); `order_visitors` keeps it for about a day.
 - **Client names** (0005): an order never renames an existing client. The name typed on
@@ -210,7 +217,7 @@ After launch: client history, inventory, expenses and weekly profit.
   fills the cache with the three sections (`server/admin/first-load.ts`; the proxy hands it
   the Friday in `/admin?menu=`, since a layout can't read the address). After that a page shows its kept copy at once,
   and asks the server only if that copy is over a minute old (dishes: five minutes), also
-  when you come back to the tab. If
+  when you come back to the tab. The orders page also asks every minute while it is on screen. If
   that fails, the page says it may be out of date. Edit forms are never refreshed while
   open and are kept 30 seconds after leaving, so a form doesn't start from old values.
   Send every admin save through `useAdminMutation()` (on `useAdminSave()`): it refreshes what is kept, and if an edit form

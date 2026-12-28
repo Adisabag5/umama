@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { saveCart } from "@/browser/saved-cart";
 import type { MenuDish } from "@/core/menu";
 import en from "@/i18n/dictionaries/en.json";
 import { placeOrder } from "./actions";
@@ -16,6 +17,8 @@ beforeAll(() => {
   Element.prototype.scrollTo = scrollTo;
 });
 
+beforeEach(() => saveCart("menu", {}));
+
 const dish = (id: string, change: Partial<MenuDish> = {}): MenuDish => ({
   id,
   category: "mains",
@@ -28,10 +31,10 @@ const dish = (id: string, change: Partial<MenuDish> = {}): MenuDish => ({
   ...change,
 });
 
-const menuOf = (dishes: MenuDish[], ordersOpen = true) => (
+const menuOf = (dishes: MenuDish[], ordersOpen = true, menuId = "menu") => (
   <MenuPage
     lang="en"
-    menuId="menu"
+    menuId={menuId}
     pickupSlots={["12:00–13:00"]}
     categories={[
       { id: "mains", label: "Main dishes" },
@@ -147,7 +150,6 @@ describe("MenuPage", () => {
     const user = userEvent.setup();
     const sentId = () => vi.mocked(placeOrder).mock.lastCall?.[1].get("requestId");
     const order = async () => {
-      await user.click(screen.getByRole("button", { name: "Add" }));
       await user.click(screen.getByRole("button", { name: /Your order/ }));
       await user.type(screen.getByLabelText("Name"), "Dana");
       await user.type(screen.getByLabelText("Mobile phone"), "050-123-4567");
@@ -155,10 +157,11 @@ describe("MenuPage", () => {
     };
     vi.mocked(placeOrder).mockRejectedValueOnce(new TypeError("Failed to fetch"));
     const page = renderMenu([dish("Chicken")]);
+    await user.click(screen.getByRole("button", { name: "Add" }));
     await order();
     await screen.findByRole("alert");
     const first = sentId();
-    page.unmount(); // the page is reloaded: the cart is gone, the order's id is not
+    page.unmount(); // the page is reloaded: the cart and the order's id are kept
 
     vi.mocked(placeOrder).mockResolvedValue({
       ok: true,
@@ -170,9 +173,52 @@ describe("MenuPage", () => {
     expect(sentId()).toBe(first);
 
     await user.click(screen.getByRole("button", { name: en.order.back }));
+    await user.click(screen.getByRole("button", { name: "Add" }));
     await order();
     await screen.findByText(en.order.successTitle);
     expect(sentId()).not.toBe(first);
+  });
+
+  it("keeps the cart when the page is opened again, for the same menu only", async () => {
+    const user = userEvent.setup();
+    const page = renderMenu([dish("Chicken")]);
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    page.unmount();
+
+    const again = renderMenu([dish("Chicken")]);
+    expect(screen.getByRole("button", { name: /Your order/ })).toHaveTextContent("Your order (1)");
+    again.unmount();
+
+    render(menuOf([dish("Chicken")], true, "next week"));
+    expect(screen.queryByRole("button", { name: /Your order/ })).not.toBeInTheDocument();
+  });
+
+  it("after a refusal, the form shows what can still be ordered and keeps what was typed", async () => {
+    const user = userEvent.setup();
+    const beef = dish("Beef", { priceAgorot: 6000 });
+    const { rerender } = renderMenu([dish("Chicken"), beef]);
+    for (const add of screen.getAllByRole("button", { name: "Add" })) await user.click(add);
+    await user.click(screen.getByRole("button", { name: /Your order/ }));
+    await user.type(screen.getByLabelText("Name"), "Dana");
+    await user.type(screen.getByLabelText("Mobile phone"), "050-123-4567");
+    vi.mocked(placeOrder).mockResolvedValueOnce({ ok: false, error: { code: "sold_out" } });
+    await user.click(screen.getByRole("button", { name: "Send order · ₪105" }));
+    // The answer brings the menu as it is now.
+    rerender(menuOf([dish("Chicken", { portionsLeft: 0 }), { ...beef, priceAgorot: 7000 }]));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.order.errors.sold_out);
+    expect(screen.queryByText("1 × Chicken")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("Dana");
+
+    vi.mocked(placeOrder).mockResolvedValueOnce({
+      ok: true,
+      data: { number: 9, totalAgorot: 7000, changed: false, whatsappUrl: null },
+    });
+    await user.click(screen.getByRole("button", { name: "Send order · ₪70" }));
+    expect(await screen.findByText(en.order.successTitle)).toBeInTheDocument();
+    expect(vi.mocked(placeOrder).mock.lastCall?.[1].getAll("dish")).toEqual(["Beef"]);
+    await user.click(screen.getByRole("button", { name: en.order.back }));
+    expect(screen.queryByRole("button", { name: /Your order/ })).not.toBeInTheDocument();
   });
 
   it("scrolls the dishes to the top when a tab is tapped, also the open one", async () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  availableCart,
   cartCount,
   cartLines,
   cartTotal,
@@ -59,6 +60,19 @@ describe("cartLines", () => {
 
   it("leaves out dishes not chosen, and dishes no longer on the menu", () => {
     expect(cartLines({ gone: 2 }, [chicken])).toEqual([]);
+  });
+});
+
+describe("availableCart", () => {
+  it("keeps what can still be ordered, and leaves the old cart alone", () => {
+    const cart = { c: 2, r: 3 };
+    expect(availableCart(cart, [chicken, rice])).toEqual(cart);
+    expect(availableCart(cart, [chicken, { ...rice, portionsLeft: 1 }])).toEqual({ c: 2, r: 1 });
+    expect(cart).toEqual({ c: 2, r: 3 });
+  });
+
+  it("drops dishes that sold out or left the menu", () => {
+    expect(availableCart({ c: 2, r: 3 }, [{ ...rice, portionsLeft: 0 }])).toEqual({});
   });
 });
 

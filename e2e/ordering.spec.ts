@@ -20,7 +20,6 @@ test("an order whose answer was lost is saved once, even after a reload", async 
   const phone = `+97250${digits}`;
 
   async function sendOrder() {
-    await page.getByRole("button", { name: "Add", exact: true }).click();
     await page.getByRole("button", { name: /Your order/ }).click();
     await page.getByLabel("Name").fill("Dana");
     await page.getByLabel("Mobile phone").fill(`050${digits}`);
@@ -34,12 +33,14 @@ test("an order whose answer was lost is saved once, even after a reload", async 
     await route.fetch();
     await route.abort("connectionreset");
   });
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await sendOrder();
   await expect(page.getByText(/The connection dropped/)).toBeVisible();
   const [saved] = await ordersOf(phone);
   expect(saved?.client_name).toBe("Dana");
 
-  // Send again, still without an answer; then reload and order again.
+  // Send again, still without an answer; then reload (the cart is
+  // kept) and order again.
   const lost = page.waitForEvent("requestfailed", (r) => r.method() === "POST");
   await page.getByRole("button", { name: /Send order/ }).click();
   await lost;

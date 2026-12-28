@@ -1,4 +1,4 @@
-import { revalidateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/testing/fake-db";
 import { placeOrder } from "./actions";
@@ -26,6 +26,7 @@ const order = {
   notes: "",
   website: "",
   items: [{ dishId: DISH, quantity: 2 }],
+  expectedTotal: 9000,
 };
 const saved = {
   number: 7,
@@ -73,12 +74,12 @@ describe("placeOrder", () => {
     expect(db.rpcCalls).toEqual([]);
   });
 
-  it("sends only dishes and quantities to place_order(), which prices the order", async () => {
+  it("sends dishes and quantities to place_order(), which prices the order and compares the total the client saw", async () => {
     const db = fakeDb({
       rpc: { place_order: { data: saved } },
       tables: { menus: { select: { data: { friday_date: "2026-12-18" } } } },
     });
-    const result = await placeOrder(null, orderForm({ ...order, total: 1 }));
+    const result = await placeOrder(null, orderForm(order));
     expect(db.rpcCalls).toEqual([
       {
         name: "place_order",
@@ -91,6 +92,7 @@ describe("placeOrder", () => {
           p_items: [{ dish_id: DISH, quantity: 2 }],
           p_request_id: REQUEST,
           p_visitor: null,
+          p_expected_total: 9000,
         },
       },
     ]);
@@ -99,7 +101,7 @@ describe("placeOrder", () => {
     expect(url).toMatch(/^https:\/\/wa\.me\/972500000000\?text=/);
     const text = decodeURIComponent(url.split("text=")[1] ?? "");
     expect(text).toContain("New order #7");
-    expect(revalidateTag).toHaveBeenCalledWith("menu", "max");
+    expect(updateTag).toHaveBeenCalledWith("menu");
   });
 
   it("tells the database which connection is ordering, never its address", async () => {
@@ -145,17 +147,34 @@ describe("placeOrder", () => {
     }
   });
 
+  it("saves nothing without the total the client saw", async () => {
+    const db = fakeDb();
+    for (const expectedTotal of ["abc", "-1", "1.5"]) {
+      expect(await placeOrder(null, orderForm({ ...order, expectedTotal }))).toEqual({
+        ok: false,
+        error: { code: "invalid_order" },
+      });
+    }
+    const form = orderForm(order);
+    form.delete("expectedTotal");
+    expect(await placeOrder(null, form)).toEqual({ ok: false, error: { code: "invalid_order" } });
+    expect(db.rpcCalls).toEqual([]);
+  });
+
+  // The client's page shows an old menu: the answer brings the menu as it is now.
   it.each([
-    ["menu_closed", "menu_closed"],
-    ["sold_out", "sold_out"],
-    ["too_many_orders", "too_many_orders"],
-    ["bad_pickup_slot", "bad_pickup_slot"],
-    ["unknown_dish", "invalid_order"],
-    ["something unexpected", "server_error"],
-  ])("turns the database's %s into %s", async (message, code) => {
+    ["menu_closed", "menu_closed", true],
+    ["sold_out", "sold_out", true],
+    ["unknown_dish", "sold_out", true],
+    ["price_changed", "price_changed", true],
+    ["bad_pickup_slot", "bad_pickup_slot", true],
+    ["too_many_orders", "too_many_orders", false],
+    ["connection_busy", "connection_busy", false],
+    ["something unexpected", "server_error", false],
+  ])("turns the database's %s into %s (new menu: %s)", async (message, code, newMenu) => {
     fakeDb({ rpc: { place_order: { error: { message } } } });
     expect(await placeOrder(null, orderForm(order))).toEqual({ ok: false, error: { code } });
-    expect(revalidateTag).not.toHaveBeenCalled();
+    expect(vi.mocked(updateTag).mock.calls).toEqual(newMenu ? [["menu"]] : []);
   });
 
   it("answers gently when the database can't be reached", async () => {

@@ -12,11 +12,19 @@ export const PLACE_ORDER_ERRORS = [
   "menu_closed",
   "bad_pickup_slot",
   "sold_out",
-  "too_many_orders",
+  "price_changed",
+  "too_many_orders", // from one phone
+  "connection_busy", // too many from one internet connection
   "server_error",
   "connection_failed", // set in the browser: no answer came back
 ] as const;
 export type PlaceOrderError = (typeof PLACE_ORDER_ERRORS)[number];
+
+// Refused because the menu changed after the client's page was loaded. The page
+// then needs the menu as it is now.
+export function menuWasOutdated(error: PlaceOrderError): boolean {
+  return ["menu_closed", "bad_pickup_slot", "sold_out", "price_changed"].includes(error);
+}
 
 const MAX_LINES = 30;
 // Also the limits of the form's own fields.
@@ -28,8 +36,8 @@ export const MAX_NOTES = 500;
 const text = z.unknown().transform((v) => (typeof v === "string" ? v.trim() : ""));
 
 // What the order form sends. Anyone can POST to a server action, so every
-// field is checked here, and prices are never taken from the browser. The
-// checks run in this order; the first failing one decides the error.
+// field is checked here, and prices are never taken from the browser (the total
+// is only compared). The checks run in this order; the first failing one decides the error.
 export const placeOrderSchema = z.object(
   {
     // A hidden trap field: people leave it empty, bots fill it. A bot gets a
@@ -67,6 +75,9 @@ export const placeOrderSchema = z.object(
       )
       .min(1, "invalid_order")
       .max(MAX_LINES, "invalid_order"),
+    // The total the client saw, in agorot. Only compared with the real one, so
+    // nobody pays a price they weren't shown.
+    expectedTotal: z.number("invalid_order").int("invalid_order").min(0, "invalid_order"),
   },
   "invalid_order",
 );
@@ -90,6 +101,7 @@ export function placeOrderFields(form: FormData): PlaceOrderInput {
       dishId,
       quantity: typeof quantities[i] === "string" ? Number(quantities[i]) : NaN,
     })),
+    expectedTotal: Number(form.get("expectedTotal") ?? NaN),
   };
 }
 

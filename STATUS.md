@@ -6,7 +6,7 @@
 - **State:** active
 - **Stage:** milestone 7 (launch) is next; milestones 1–6 done. The React + Next standard
   is merged and Vercel deploys `main`. See "Next up" in CLAUDE.md.
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-28
 
 ## Where I stopped
 
@@ -27,7 +27,15 @@ also when the page is left during the save. Not yet tried on the live site.
 Save feedback (2026-12-27): only the form that sent a save says it was
 saved. Before, another open form could say so too, when its own refresh failed.
 
+Ordering fixes (2026-12-28, found by a test with ten customers in three browsers; in a PR):
+the cart survives a reload, a refused order updates itself and keeps what was typed, a price
+change is shown before the order is saved, people sharing a connection aren't blocked, and
+the orders page refreshes itself.
+
 ## Next step
+
+**Apply migration 0006 in Supabase before merging the ordering fixes**: the new site's orders
+fail without it.
 
 Adi's order (2026-12-23): 1. finish the real menu, 2. finish the MCP server, 3. decide where
 to host. Details: "Next up" in CLAUDE.md. Also place a test order on the live site, now that

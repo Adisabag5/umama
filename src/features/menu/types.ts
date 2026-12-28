@@ -6,5 +6,5 @@ export type OrderToPlace = {
   menuId: string;
   pickupSlots: string[];
   lines: CartLine[];
-  total: number; // agorot, for display: the server prices the order
+  total: number; // agorot, as shown: the server prices the order
 };

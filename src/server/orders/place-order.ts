@@ -8,15 +8,17 @@ import { adminSupabase } from "@/server/supabase/admin";
 import type { RpcResult } from "@/server/supabase/server";
 import { visitorId } from "./visitor";
 
-// Error codes raised by place_order() in supabase/migrations/0005.
+// Error codes raised by place_order() in supabase/migrations/0006.
 const DB_ERRORS: Record<string, PlaceOrderError> = {
   menu_closed: "menu_closed",
   bad_pickup_slot: "bad_pickup_slot",
   sold_out: "sold_out",
   too_many_orders: "too_many_orders",
+  connection_busy: "connection_busy",
+  price_changed: "price_changed",
   empty_order: "invalid_order",
   bad_quantity: "invalid_order",
-  unknown_dish: "invalid_order",
+  unknown_dish: "sold_out", // hidden or taken off the menu meanwhile
 };
 
 // Saves a checked order through place_order(), which locks the menu,
@@ -28,7 +30,7 @@ export async function placeOrder(
   input: PlaceOrderData,
   texts: WhatsAppTexts,
 ): Promise<ActionResult<PlacedOrder, PlaceOrderError>> {
-  const { lang, requestId, menuId, name, phone, pickupSlot, notes, items } = input;
+  const { lang, requestId, menuId, name, phone, pickupSlot, notes, items, expectedTotal } = input;
 
   let data: unknown;
   let error: { message: string; code?: string } | null;
@@ -42,6 +44,7 @@ export async function placeOrder(
       p_items: items.map((i) => ({ dish_id: i.dishId, quantity: i.quantity })),
       p_request_id: requestId,
       p_visitor: await visitorId(),
+      p_expected_total: expectedTotal,
     })) as RpcResult);
   } catch (e) {
     // e.g. Supabase can't be reached: the client sees a gentle error, Adi a
