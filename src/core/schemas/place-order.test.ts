@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { invalid } from "@/core/action-result";
-import { orderNotReady, PLACE_ORDER_ERRORS, placeOrderSchema } from "./place-order";
+import {
+  menuWasOutdated,
+  orderNotReady,
+  PLACE_ORDER_ERRORS,
+  placeOrderSchema,
+} from "./place-order";
 
 const MENU = "8f9c2a3e-1b2c-4d5e-8f90-123456789abc";
 const DISH = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
@@ -15,6 +20,7 @@ const valid = {
   notes: " no nuts ",
   website: "",
   items: [{ dishId: DISH, quantity: 2 }],
+  expectedTotal: 9000,
 };
 
 // The error code the action would return for this input.
@@ -33,7 +39,7 @@ describe("placeOrderSchema", () => {
     });
   });
 
-  it("has no price or total: the server prices the order", () => {
+  it("has no price: the server prices the order and only compares the total", () => {
     const parsed = placeOrderSchema.parse({
       ...valid,
       total: 1,
@@ -71,6 +77,8 @@ describe("placeOrderSchema", () => {
     [{ items: [{ dishId: DISH, quantity: 1.5 }] }, "invalid_order"],
     [{ items: [{ dishId: DISH, quantity: "2" }] }, "invalid_order"],
     [{ items: [{ dishId: "x", quantity: 1 }] }, "invalid_order"],
+    [{ expectedTotal: undefined }, "invalid_order"],
+    [{ expectedTotal: -1 }, "invalid_order"],
     [{ items: "lots" }, "invalid_order"],
   ])("rejects %j with %s", (change, code) => {
     expect(codeFor({ ...valid, ...change })).toBe(code);
@@ -101,4 +109,13 @@ describe("orderNotReady", () => {
   it("lets a form with a pickup time through", () => {
     expect(orderNotReady(form("12:00–13:00"))).toBeNull();
   });
+});
+
+it("a refusal because the menu changed asks for the new menu; the others don't", () => {
+  expect(PLACE_ORDER_ERRORS.filter(menuWasOutdated)).toEqual([
+    "menu_closed",
+    "bad_pickup_slot",
+    "sold_out",
+    "price_changed",
+  ]);
 });

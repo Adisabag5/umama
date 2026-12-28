@@ -43,6 +43,12 @@ export function setQuantity(
   return next === 0 ? rest : { ...rest, [dish.id]: next };
 }
 
+// What can still be ordered of this cart: dishes that left the menu or sold
+// out are gone, and no dish is above the most allowed now.
+export function availableCart(cart: Cart, dishes: readonly CartDish[]): Cart {
+  return dishes.reduce<Cart>((now, d) => setQuantity(now, d, cart[d.id] ?? 0), {});
+}
+
 // What is in the cart, in the menu's order.
 export function cartLines(cart: Cart, dishes: readonly CartDish[]): CartLine[] {
   return dishes

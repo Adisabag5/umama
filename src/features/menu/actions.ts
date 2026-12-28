@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { invalidCode, type ActionResult } from "@/core/action-result";
 import {
+  menuWasOutdated,
   PLACE_ORDER_ERRORS,
   placeOrderFields,
   placeOrderSchema,
@@ -28,7 +29,9 @@ export async function placeOrder(
   const { whatsapp } = await getDictionary(parsed.data.lang);
   const result = await saveOrder(parsed.data, whatsapp);
 
-  // Portions left changed: the next visitors get a fresh menu.
-  if (result.ok) revalidateTag("menu", "max");
+  // The portions left changed, or this client's page showed an old menu. From
+  // now on nobody gets the old one: this answer brings the client the new menu.
+  // Not revalidateTag("menu", "max"): it may keep serving the old copy.
+  if (result.ok || menuWasOutdated(result.error.code)) updateTag("menu");
   return result;
 }

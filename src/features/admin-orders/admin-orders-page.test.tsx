@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { onlineManager } from "@tanstack/react-query";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fetchOrdersPage } from "@/browser/admin-api";
@@ -88,6 +88,20 @@ it.each([
   expect(await screen.findByText(/Client 1/)).toBeInTheDocument();
   expect(fetchMock).toHaveBeenCalledExactlyOnceWith(asked, expect.anything());
   expect(client.getQueryData(adminKeys.orders(asked))).toEqual(page("new"));
+});
+
+it("shows new orders by itself, without leaving the page", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    fetchMock.mockResolvedValueOnce(page("new")).mockResolvedValue(page("new", "new"));
+    renderWithQueries(<AdminOrdersPage />);
+    expect(await screen.findByText(/Client 1/)).toBeInTheDocument();
+    expect(screen.queryByText(/Client 2/)).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(ORDERS_STALE_MS));
+    expect(await screen.findByText(/Client 2/)).toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("back on the page later: the kept orders at once, then the new ones", async () => {

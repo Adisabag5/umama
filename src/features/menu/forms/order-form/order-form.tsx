@@ -26,6 +26,9 @@ type Props = {
 // The order form: what is ordered, who orders and when it is picked up.
 export function OrderForm({ order, lang, t, onClose, onPlaced }: Props) {
   const form = useOrderForm(order, onPlaced);
+  // Everything in the order sold out or left the menu while the form was open.
+  const nothingLeft = order.lines.length === 0;
+  const error = form.errorCode ? t.errors[form.errorCode] : undefined;
 
   return (
     <>
@@ -74,8 +77,8 @@ export function OrderForm({ order, lang, t, onClose, onPlaced }: Props) {
           {...form.field("notes")}
         />
         <TrapField {...form.field("website")} />
-        <FormError message={form.errorCode ? t.errors[form.errorCode] : undefined} />
-        <SubmitButton pending={form.pending} pendingLabel={t.sending}>
+        <FormError message={nothingLeft ? t.nothingLeft : error} />
+        <SubmitButton pending={form.pending} pendingLabel={t.sending} disabled={nothingLeft}>
           {`${t.submit} · ${formatPrice(order.total, lang)}`}
         </SubmitButton>
       </form>

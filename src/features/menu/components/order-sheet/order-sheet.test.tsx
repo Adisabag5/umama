@@ -82,7 +82,7 @@ describe("OrderSheet", () => {
     expect(placeOrderMock).not.toHaveBeenCalled();
   });
 
-  it("sends dish ids and quantities only — never prices", async () => {
+  it("sends dish ids and quantities, and the total on screen only to compare", async () => {
     const user = userEvent.setup();
     placeOrderMock.mockResolvedValue({
       ok: true,
@@ -99,11 +99,12 @@ describe("OrderSheet", () => {
     await user.type(screen.getByLabelText("Notes (optional)"), "No nuts");
     await user.click(screen.getByRole("button", { name: /Send order/ }));
 
-    // The form action gets the form; no field carries a price.
+    // The form action gets the form; no dish carries a price.
     expect(sentFields()).toEqual([
       ["lang", "en"],
       ["requestId", "request-id"],
       ["menuId", "menu-id"],
+      ["expectedTotal", "10500"],
       ["dish", "chicken-id"],
       ["quantity", "2"],
       ["dish", "rice-id"],
@@ -180,6 +181,20 @@ describe("OrderSheet", () => {
       ["pickupSlot", "12:00–13:00"],
     ]);
     expect(screen.getByRole("radio", { name: "12:00–13:00" })).toBeChecked();
+  });
+
+  it("can't be sent once nothing in it can be ordered any more, and says so", () => {
+    render(
+      <OrderSheet
+        order={{ ...orderFor(["12:00–13:00"]), lines: [], total: 0 }}
+        lang="en"
+        t={en.order}
+        onClose={vi.fn()}
+        onPlaced={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Send order/ })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent(en.order.nothingLeft);
   });
 
   it("goes back to the menu", async () => {
